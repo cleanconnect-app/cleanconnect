@@ -222,6 +222,7 @@ details p{color:var(--grey);margin-top:12px}
 .join{background:var(--ink);color:#fff;border-radius:40px;margin:0 16px;padding:90px 0}
 .join .lead{color:#b8b0c8}
 .join .eyebrow{color:var(--lilac)}
+.choix{display:flex;gap:10px;justify-content:center;margin:28px auto 0;flex-wrap:wrap}.choix button{padding:12px 22px;border-radius:999px;border:1px solid var(--lilac);background:transparent;color:#fff;font:inherit;font-weight:600;cursor:pointer}.choix button.actif{background:var(--violet);color:#fff}
 form{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:640px;margin:36px auto 0}
 input{font-family:inherit;font-size:16px;padding:17px 20px;border-radius:16px;border:1.5px solid #3a3150;background:var(--ink2);color:#fff;outline:none}
 input:focus{border-color:var(--violet2)}
@@ -401,7 +402,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;
         <li>Factures émises automatiquement</li>
       </ul>
       <span class="badge">★ Pro Premium : 10 % de commission pendant 3 mois pour les 20 premières</span>
-      <div style="margin-top:28px"><a class="btn btn-violet" href="#lancement">Je deviens pro</a></div>
+      <div style="margin-top:28px"><a class="btn btn-violet" href="#lancement" id="cta-pro">Je deviens pro</a></div>
     </div>
   </div>
 </section>
@@ -424,13 +425,17 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;
   <div class="wrap center">
     <span class="eyebrow">Lancement le 27 décembre</span>
     <h2>Soyez parmi les premiers</h2>
-    <p class="lead">Laissez vos coordonnées : on vous prévient dès le lancement, et vous profitez de -10 % sur votre premier ménage.</p>
+    <p class="lead" id="waitlist-lead">Laissez vos coordonnées : on vous prévient dès le lancement, et vous profitez de -10 % sur votre premier ménage.</p>
+    <div class="choix" role="group" aria-label="Vous êtes">
+      <button type="button" id="choix-client" class="actif">Je cherche une pro</button>
+      <button type="button" id="choix-pro">Je suis une pro du ménage</button>
+    </div>
     <form id="waitlist" novalidate>
       <input name="prenom" placeholder="Prénom" autocomplete="given-name" required>
       <input name="ville" placeholder="Ville" autocomplete="address-level2">
       <input name="email" type="email" placeholder="Email" autocomplete="email" required>
       <input name="telephone" type="tel" placeholder="Téléphone (facultatif)" autocomplete="tel">
-      <button class="btn btn-violet" type="submit">Me prévenir du lancement</button>
+      <button class="btn btn-violet" type="submit" id="waitlist-btn">Me prévenir du lancement</button>
       <p class="msg" id="msg" role="status"></p>
     </form>
   </div>
@@ -481,11 +486,32 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;
   var URL = "https://zzkitwxvzjsgwgguynlr.supabase.co/rest/v1/waitlist";
   var KEY = "sb_publishable_83NVj2lPgTMsKlAySPkbKw_tlU78b3-";
   var f = document.getElementById("waitlist"), msg = document.getElementById("msg");
+  var mode = "client";
+  var lead = document.getElementById("waitlist-lead"), btn = document.getElementById("waitlist-btn");
+  var bClient = document.getElementById("choix-client"), bPro = document.getElementById("choix-pro");
+  function setMode(m){
+    mode = m;
+    bClient.classList.toggle("actif", m === "client");
+    bPro.classList.toggle("actif", m === "pro");
+    if(m === "pro"){
+      lead.textContent = "Professionnelles du ménage : laissez vos coordonnées, on vous prévient dès le lancement. Missions près de chez vous, paiement rapide après chaque mission, 10 % de commission pendant 3 mois pour les 20 premières pros. Auto-entrepreneur et RC Pro obligatoires.";
+      btn.textContent = "Je m'inscris comme pro";
+    } else {
+      lead.textContent = "Laissez vos coordonnées : on vous prévient dès le lancement, et vous profitez de -10 % sur votre premier ménage.";
+      btn.textContent = "Me prévenir du lancement";
+    }
+  }
+  bClient.addEventListener("click", function(){ setMode("client"); });
+  bPro.addEventListener("click", function(){ setMode("pro"); });
+  var ctaPro = document.getElementById("cta-pro");
+  if(ctaPro) ctaPro.addEventListener("click", function(){ setMode("pro"); });
+  if(location.hash === "#lancement-pro"){ setMode("pro"); document.getElementById("lancement").scrollIntoView(); }
   f.addEventListener("submit", function(e){
     e.preventDefault();
     var data = Object.fromEntries(new FormData(f));
     if(!data.prenom || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(data.email)){ msg.textContent = "Merci d'indiquer votre prénom et un email valide."; return; }
     for (var k in data) if (!data[k]) data[k] = null;
+    data.ville = (mode === "pro" ? "[PRO] " : "[CLIENT] ") + (data.ville || "");
     msg.textContent = "Envoi…";
     fetch(URL, { method:"POST", headers:{ apikey:KEY, Authorization:"Bearer "+KEY, "Content-Type":"application/json", Prefer:"return=minimal" }, body: JSON.stringify(data) })
       .then(function(r){ if(!r.ok) throw 0; f.reset(); msg.textContent = "C'est noté ! Vous recevrez un email dès le lancement."; })

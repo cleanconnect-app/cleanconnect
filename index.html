@@ -511,7 +511,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;
     var data = Object.fromEntries(new FormData(f));
     if(!data.prenom || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(data.email)){ msg.textContent = "Merci d'indiquer votre prénom et un email valide."; return; }
     for (var k in data) if (!data[k]) data[k] = null;
-    data.ville = (mode === "pro" ? "[PRO] " : "[CLIENT] ") + (data.ville || "");
+    data.type = (mode === "pro" ? "pro" : "client");
     msg.textContent = "Envoi…";
     fetch(URL, { method:"POST", headers:{ apikey:KEY, Authorization:"Bearer "+KEY, "Content-Type":"application/json", Prefer:"return=minimal" }, body: JSON.stringify(data) })
       .then(function(r){ if(!r.ok) throw 0; f.reset(); msg.textContent = "C'est noté ! Vous recevrez un email dès le lancement."; })

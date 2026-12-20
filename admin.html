@@ -60,6 +60,18 @@
       <label for="mdp">Mot de passe</label><input id="mdp" type="password" autocomplete="current-password" required>
       <button class="btn" type="submit" style="width:100%;margin-top:18px">Se connecter</button>
       <div id="msg-connexion" class="msg"></div>
+      <p style="margin-top:14px"><a href="#" id="oubli" class="petit" style="color:var(--violet);font-weight:600">Mot de passe oublié ?</a></p>
+    </form>
+  </section>
+
+  <section id="bloc-nouveau" class="carte cache" style="max-width:420px">
+    <h1>Nouveau mot de passe</h1>
+    <p class="petit">8 caractères minimum, avec une lettre, un chiffre et un caractère spécial.</p>
+    <form id="form-nouveau">
+      <label for="mdp-n1">Nouveau mot de passe</label><input id="mdp-n1" type="password" autocomplete="new-password" required>
+      <label for="mdp-n2">Confirmez</label><input id="mdp-n2" type="password" autocomplete="new-password" required>
+      <button class="btn" type="submit" style="width:100%;margin-top:18px">Enregistrer</button>
+      <div id="msg-nouveau" class="msg"></div>
     </form>
   </section>
 
@@ -209,10 +221,38 @@ $('form-connexion').onsubmit = async (ev) => {
   if (error) return $('msg-connexion').textContent = 'Email ou mot de passe incorrect.';
   charger();
 };
+$('oubli').onclick = async (ev) => {
+  ev.preventDefault();
+  const email = $('email').value.trim();
+  if (!email) return $('msg-connexion').textContent = 'Tapez d\'abord votre email ci-dessus.';
+  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + '/admin.html' });
+  $('msg-connexion').style.color = error ? '' : 'var(--vert)';
+  $('msg-connexion').textContent = error ? 'Envoi impossible. Réessayez dans quelques minutes.' : 'Email envoyé : ouvrez le lien reçu pour choisir un nouveau mot de passe.';
+};
+let recuperation = /type=recovery/.test(location.hash);
+sb.auth.onAuthStateChange((evt) => {
+  if (evt === 'PASSWORD_RECOVERY') {
+    recuperation = true;
+    $('bloc-connexion').classList.add('cache'); $('bloc-admin').classList.add('cache'); $('bloc-nouveau').classList.remove('cache');
+  }
+});
+$('form-nouveau').onsubmit = async (ev) => {
+  ev.preventDefault();
+  const m1 = $('mdp-n1').value, m2 = $('mdp-n2').value;
+  if (m1.length < 8 || !/[A-Za-zÀ-ÿ]/.test(m1) || !/[0-9]/.test(m1) || !/[^A-Za-zÀ-ÿ0-9]/.test(m1))
+    return $('msg-nouveau').textContent = '8 caractères minimum, avec une lettre, un chiffre et un caractère spécial.';
+  if (m1 !== m2) return $('msg-nouveau').textContent = 'Les deux mots de passe ne sont pas identiques.';
+  const { error } = await sb.auth.updateUser({ password: m1 });
+  if (error) return $('msg-nouveau').textContent = 'Enregistrement impossible : le lien a peut-être expiré. Redemandez-en un.';
+  recuperation = false; history.replaceState(null, '', location.pathname);
+  $('bloc-nouveau').classList.add('cache');
+  charger();
+};
 $('deconnexion').onclick = async (ev) => { ev.preventDefault(); await sb.auth.signOut(); location.reload(); };
 
 (async () => {
   const { data } = await sb.auth.getSession();
+  if (recuperation) return; // l'écran « Nouveau mot de passe » s'affiche via onAuthStateChange
   if (data.session) charger(); else $('bloc-connexion').classList.remove('cache');
 })();
 </script>

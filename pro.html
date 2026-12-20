@@ -111,7 +111,12 @@
       <label for="email">Email *</label>
       <input id="email" type="email" autocomplete="email" required>
       <label for="mdp">Mot de passe *</label>
-      <input id="mdp" type="password" autocomplete="new-password" minlength="6" required placeholder="6 caractères minimum">
+      <input id="mdp" type="password" autocomplete="new-password" required>
+      <div id="champ-mdp2" class="cache">
+        <p class="petit" style="margin:4px 0 0">8 caractères minimum, avec une lettre, un chiffre et un caractère spécial (! ? @ # *…).</p>
+        <label for="mdp2">Confirmez le mot de passe *</label>
+        <input id="mdp2" type="password" autocomplete="new-password">
+      </div>
       <label class="case" id="case-cgu"><input type="checkbox" id="cgu"> <span>J'accepte les <a href="/cgu.html" target="_blank">conditions générales d'utilisation</a> pour les professionnelles.</span></label>
       <button class="btn" id="btn-compte" type="submit">Créer mon compte pro</button>
       <div id="msg-compte" class="msg"></div>
@@ -243,12 +248,22 @@ brancherCommune($('commune2'), $('suggestions2'), (c, efface) => { communeZone =
 const majRayonsZone = brancherRayons($('rayons-zone'), () => rayonZone, (r) => rayonZone = r);
 
 // ───────── Compte ─────────
+// Mot de passe à la création : 8 caractères min., au moins une lettre, un chiffre et un caractère spécial,
+// tapé deux fois. (À la connexion, aucune règle : les comptes existants gardent leur mot de passe.)
+function verifierMdp(mdp, mdp2) {
+  if (mdp.length < 8 || !/[A-Za-zÀ-ÿ]/.test(mdp) || !/[0-9]/.test(mdp) || !/[^A-Za-zÀ-ÿ0-9]/.test(mdp)) {
+    return 'Le mot de passe doit faire au moins 8 caractères, avec une lettre, un chiffre et un caractère spécial (ex. ! ? @ # *).';
+  }
+  if (mdp !== mdp2) return 'Les deux mots de passe ne sont pas identiques.';
+  return null;
+}
 function basculer(creation) {
   modeCreation = creation;
   $('onglet-creation').classList.toggle('actif', creation);
   $('onglet-connexion').classList.toggle('actif', !creation);
   $('champs-creation').classList.toggle('cache', !creation);
   $('case-cgu').classList.toggle('cache', !creation);
+  $('champ-mdp2').classList.toggle('cache', !creation);
   $('mdp').autocomplete = creation ? 'new-password' : 'current-password';
   $('btn-compte').textContent = creation ? 'Créer mon compte pro' : 'Se connecter';
   effacer($('msg-compte'));
@@ -264,6 +279,8 @@ $('form-compte').onsubmit = async (e) => {
     const prenom = $('prenom').value.trim(), nom = $('nom').value.trim(), tel = $('tel').value.trim();
     if (!prenom || !nom || !tel) return message($('msg-compte'), 'Remplissez votre prénom, votre nom et votre téléphone.');
     if (!communeCreation) return message($('msg-compte'), 'Choisissez votre ville dans la liste.');
+    const erreurMdp = verifierMdp(password, $('mdp2').value);
+    if (erreurMdp) return message($('msg-compte'), erreurMdp);
     if (!$('cgu').checked) return message($('msg-compte'), 'Cochez la case pour accepter les conditions générales.');
     $('btn-compte').disabled = true;
     const maintenant = new Date().toISOString();

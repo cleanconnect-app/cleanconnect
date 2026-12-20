@@ -88,7 +88,12 @@
       <label for="email">Email</label>
       <input id="email" type="email" autocomplete="email" required>
       <label for="mdp">Mot de passe</label>
-      <input id="mdp" type="password" autocomplete="current-password" minlength="6" required>
+      <input id="mdp" type="password" autocomplete="current-password" required>
+      <div id="champ-mdp2" class="cache">
+        <p class="petit" style="margin:4px 0 0">8 caractères minimum, avec une lettre, un chiffre et un caractère spécial (! ? @ # *…).</p>
+        <label for="mdp2">Confirmez le mot de passe</label>
+        <input id="mdp2" type="password" autocomplete="new-password">
+      </div>
       <button class="btn" id="btn-compte" type="submit">Se connecter</button>
       <div id="msg-compte" class="msg"></div>
     </form>
@@ -209,12 +214,22 @@ async function erreurFonction(error, data, defaut) {
 function euros(n) { return Number(n).toLocaleString('fr-FR', { maximumFractionDigits: 2 }) + ' €'; }
 
 // ───────── Compte ─────────
+// Mot de passe à la création : 8 caractères min., au moins une lettre, un chiffre et un caractère spécial,
+// tapé deux fois. (À la connexion, aucune règle : les comptes existants gardent leur mot de passe.)
+function verifierMdp(mdp, mdp2) {
+  if (mdp.length < 8 || !/[A-Za-zÀ-ÿ]/.test(mdp) || !/[0-9]/.test(mdp) || !/[^A-Za-zÀ-ÿ0-9]/.test(mdp)) {
+    return 'Le mot de passe doit faire au moins 8 caractères, avec une lettre, un chiffre et un caractère spécial (ex. ! ? @ # *).';
+  }
+  if (mdp !== mdp2) return 'Les deux mots de passe ne sont pas identiques.';
+  return null;
+}
 function basculer(creation) {
   modeCreation = creation;
   $('onglet-connexion').classList.toggle('actif', !creation);
   $('onglet-creation').classList.toggle('actif', creation);
   $('champ-nom').classList.toggle('cache', !creation);
   $('nom').required = creation;
+  $('champ-mdp2').classList.toggle('cache', !creation);
   $('mdp').autocomplete = creation ? 'new-password' : 'current-password';
   $('btn-compte').textContent = creation ? 'Créer mon compte' : 'Se connecter';
   effacer($('msg-compte'));
@@ -225,6 +240,11 @@ $('onglet-creation').onclick = () => basculer(true);
 $('form-compte').onsubmit = async (e) => {
   e.preventDefault();
   const email = $('email').value.trim(), password = $('mdp').value;
+  effacer($('msg-compte'));
+  if (modeCreation) {
+    const erreurMdp = verifierMdp(password, $('mdp2').value);
+    if (erreurMdp) return message($('msg-compte'), erreurMdp);
+  }
   $('btn-compte').disabled = true;
   effacer($('msg-compte'));
   try {

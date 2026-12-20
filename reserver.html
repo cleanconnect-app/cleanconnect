@@ -22,6 +22,8 @@
   .carte{background:var(--carte);border:1px solid var(--ligne);border-radius:14px;padding:24px;margin-bottom:20px}
   label{display:block;font-size:13px;font-weight:600;margin:14px 0 6px}
   input,select,textarea{width:100%;padding:12px 14px;border:1px solid var(--ligne);border-radius:10px;font:inherit;background:#fff;color:var(--encre)}
+  .case{display:flex;gap:10px;align-items:flex-start;font-weight:500}
+  .case input{width:auto;margin-top:3px}
   input:focus,select:focus,textarea:focus{outline:2px solid var(--violet);border-color:transparent}
   .ligne2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:13px 20px;cursor:pointer}
@@ -120,6 +122,7 @@
           <option value="3">3 heures</option>
           <option value="4">4 heures</option>
         </select>
+        <label class="case" style="margin-top:10px"><input type="checkbox" id="urgence"> <span>Mode urgence : mission prioritaire auprès des pros, +30 %</span></label>
       </div>
       <div id="champ-taille" class="cache">
         <label for="taille">Taille du logement</label>
@@ -345,11 +348,13 @@ function majFormulaire() {
   const forfait = !!FORFAITS[service];
   $('champ-duree').classList.toggle('cache', forfait);
   $('champ-taille').classList.toggle('cache', !forfait);
-  const prix = forfait ? FORFAITS[service][$('taille').value] : TARIFS[service] * Number($('duree').value);
+  const urgence = !forfait && $('urgence').checked;
+  const tarif = urgence ? Math.round(TARIFS[service] * 1.3) : TARIFS[service];
+  const prix = forfait ? FORFAITS[service][$('taille').value] : tarif * Number($('duree').value);
   $('prix').textContent = euros(prix);
   return prix;
 }
-['service', 'duree', 'taille'].forEach(id => $(id).addEventListener('change', majFormulaire));
+['service', 'duree', 'taille', 'urgence'].forEach(id => $(id).addEventListener('change', majFormulaire));
 
 function creneauMinimum() {
   const d = new Date(Date.now() + 2 * 3600 * 1000);
@@ -372,6 +377,7 @@ $('form-resa').onsubmit = async (e) => {
     type_service: service,
     duree: forfait ? 1 : Number($('duree').value),
     taille_logement: forfait ? $('taille').value : null,
+    urgence: !forfait && $('urgence').checked,
     montant: majFormulaire(),
     date_heure: `${$('date').value}T${$('heure').value}:00`,
     adresse: commune.nom,

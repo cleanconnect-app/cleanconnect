@@ -402,7 +402,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;
         <li>Factures émises automatiquement</li>
       </ul>
       <span class="badge">★ Pro Premium : 10 % de commission pendant 3 mois pour les 20 premières</span>
-      <div style="margin-top:28px"><a class="btn btn-violet" href="#lancement" id="cta-pro">Je deviens pro</a></div>
+      <div style="margin-top:28px"><a class="btn btn-violet" href="/pro.html" id="cta-pro">Je crée mon compte pro</a></div>
     </div>
   </div>
 </section>
@@ -504,7 +504,6 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;
   bClient.addEventListener("click", function(){ setMode("client"); });
   bPro.addEventListener("click", function(){ setMode("pro"); });
   var ctaPro = document.getElementById("cta-pro");
-  if(ctaPro) ctaPro.addEventListener("click", function(){ setMode("pro"); });
   if(location.hash === "#lancement-pro"){ setMode("pro"); document.getElementById("lancement").scrollIntoView(); }
   f.addEventListener("submit", function(e){
     e.preventDefault();

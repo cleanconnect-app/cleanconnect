@@ -53,6 +53,12 @@
   #paiement{position:fixed;inset:0;background:rgba(21,16,31,.6);display:none;align-items:center;justify-content:center;padding:20px;z-index:10}
   #paiement .carte{width:100%;max-width:460px;margin:0}
   .cache{display:none}
+  .champ-commune{position:relative}
+  #suggestions{position:absolute;left:0;right:0;top:100%;background:#fff;border:1px solid var(--ligne);border-radius:10px;margin-top:4px;z-index:5;overflow:hidden;box-shadow:0 8px 24px rgba(21,16,31,.08)}
+  #suggestions button{display:block;width:100%;text-align:left;background:#fff;border-radius:0;padding:11px 14px;font-weight:500;color:var(--encre)}
+  #suggestions button:hover{background:var(--violet-c)}
+  #suggestions span{color:var(--gris);font-weight:400;font-size:13px}
+  #zone-info{margin-top:8px}
   footer{text-align:center;color:var(--gris);font-size:13px;padding:30px}
   @media(max-width:520px){.ligne2{grid-template-columns:1fr}h1{font-size:25px}}
 </style>
@@ -126,8 +132,13 @@
       </div>
       <p class="petit">Au plus tôt 2 heures après maintenant.</p>
 
-      <label for="ville">Ville</label>
-      <select id="ville" required></select>
+      <label for="commune">Ville ou code postal</label>
+      <div class="champ-commune">
+        <input id="commune" autocomplete="off" placeholder="Ex. : Le Cannet ou 06110" required>
+        <div id="suggestions" class="cache"></div>
+      </div>
+      <div id="zone-info" class="petit"></div>
+      <button type="button" id="btn-alerte" class="btn btn2 cache">Me prévenir quand une pro arrive près de chez moi</button>
 
       <label for="adresse">Adresse complète</label>
       <input id="adresse" placeholder="Numéro, rue, code postal, étage, code d'entrée" required>
@@ -252,11 +263,62 @@ function afficher() {
 }
 
 // ───────── Formulaire ─────────
-async function chargerVilles() {
-  const { data } = await sb.from('villes_couvertes').select('ville').eq('active', true).order('ordre');
-  $('ville').innerHTML = (data || []).map(v => `<option>${v.ville}</option>`).join('')
-    || '<option value="">Aucune ville disponible</option>';
+// ───────── Commune (toutes les communes de France, base officielle geo.api.gouv.fr) ─────────
+let commune = null, rechercheTimer = null, prosDansZone = 0;
+const echapper = (t) => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+$('commune').addEventListener('input', () => {
+  commune = null; majZone();
+  clearTimeout(rechercheTimer);
+  const q = $('commune').value.trim();
+  if (q.length < 2 || (/^\d+$/.test(q) && q.length < 5)) { $('suggestions').classList.add('cache'); return; }
+  rechercheTimer = setTimeout(() => chercherCommunes(q), 250);
+});
+
+async function chercherCommunes(q) {
+  const champs = 'fields=nom,code,codesPostaux,centre,codeDepartement&limit=8';
+  const url = /^\d{5}$/.test(q)
+    ? `https://geo.api.gouv.fr/communes?codePostal=${q}&${champs}`
+    : `https://geo.api.gouv.fr/communes?nom=${encodeURIComponent(q)}&boost=population&${champs}`;
+  try {
+    const liste = await (await fetch(url)).json();
+    if (!liste.length) { $('suggestions').innerHTML = '<button type="button" disabled>Aucune commune trouvée</button>'; }
+    else {
+      $('suggestions').innerHTML = liste.map((c, i) =>
+        `<button type="button" data-i="${i}">${echapper(c.nom)} <span>${echapper((c.codesPostaux || [])[0] || c.codeDepartement)}</span></button>`).join('');
+      [...$('suggestions').children].forEach(b => b.onclick = () => choisirCommune(liste[b.dataset.i]));
+    }
+    $('suggestions').classList.remove('cache');
+  } catch (_) { $('suggestions').classList.add('cache'); }
 }
+
+async function choisirCommune(c) {
+  const [lng, lat] = c.centre?.coordinates || [null, null];
+  commune = { nom: c.nom, code: c.code, lat, lng, cp: (c.codesPostaux || [])[0] || '' };
+  $('commune').value = `${c.nom}${commune.cp ? ' (' + commune.cp + ')' : ''}`;
+  $('suggestions').classList.add('cache');
+  $('zone-info').textContent = 'Recherche des pros près de chez vous…';
+  const { data } = await sb.rpc('pros_couvrant', { p_ville: c.nom, p_lat: lat, p_lng: lng });
+  prosDansZone = Number(data || 0);
+  majZone();
+}
+
+function majZone() {
+  const ok = !!commune && prosDansZone > 0;
+  $('btn-resa').disabled = !ok;
+  $('btn-alerte').classList.toggle('cache', !commune || prosDansZone > 0);
+  if (!commune) { $('zone-info').textContent = ''; return; }
+  $('zone-info').textContent = ok
+    ? `${prosDansZone} pro${prosDansZone > 1 ? 's' : ''} intervien${prosDansZone > 1 ? 'nent' : 't'} à ${commune.nom}.`
+    : `Pas encore de pro près de ${commune.nom}. CleanConnect arrive bientôt chez vous : laissez-nous vous prévenir.`;
+}
+
+$('btn-alerte').onclick = async () => {
+  const { error } = await sb.rpc('etre_prevenu', { p_ville: commune.nom });
+  message($('msg-resa'), error ? 'Inscription impossible pour le moment. Réessayez.' : `C'est noté ! Nous vous prévenons dès qu'une pro intervient à ${commune.nom}.`, error ? 'erreur' : 'ok');
+  if (!error) $('btn-alerte').classList.add('cache');
+};
+document.addEventListener('click', (e) => { if (!e.target.closest('.champ-commune')) $('suggestions').classList.add('cache'); });
 
 function majFormulaire() {
   const service = $('service').value;
@@ -278,6 +340,7 @@ function creneauMinimum() {
 $('form-resa').onsubmit = async (e) => {
   e.preventDefault();
   effacer($('msg-resa'));
+  if (!commune) return message($('msg-resa'), 'Choisissez votre ville dans la liste.');
   const service = $('service').value;
   const forfait = !!FORFAITS[service];
   const user = session.user;
@@ -291,7 +354,10 @@ $('form-resa').onsubmit = async (e) => {
     taille_logement: forfait ? $('taille').value : null,
     montant: majFormulaire(),
     date_heure: `${$('date').value}T${$('heure').value}:00`,
-    adresse: $('ville').value,
+    adresse: commune.nom,
+    commune_code: commune.code,
+    lat: commune.lat,
+    lng: commune.lng,
     adresse_complete: $('adresse').value.trim(),
     note_client: $('note').value.trim() || null,
   };
@@ -309,7 +375,7 @@ $('form-resa').onsubmit = async (e) => {
     return message($('msg-resa'), cle ? raisons[cle] : 'La réservation n\'a pas pu être enregistrée. Réessayez.');
   }
   message($('msg-resa'), 'Réservation envoyée ! Les pros disponibles sont prévenues. Suivez-la ci-dessous.', 'ok');
-  $('form-resa').reset(); creneauMinimum(); majFormulaire();
+  $('form-resa').reset(); commune = null; majZone(); creneauMinimum(); majFormulaire();
   chargerSuivi();
 };
 
@@ -438,7 +504,7 @@ async function noter(btn, note) {
 // ───────── Démarrage ─────────
 creneauMinimum();
 majFormulaire();
-chargerVilles();
+majZone();
 (async () => {
   const { data } = await sb.auth.getSession();
   session = data.session;

@@ -189,6 +189,12 @@ let stripe = null, elements = null, resaAPayer = null;
 
 function message(el, texte, type) { el.textContent = texte; el.className = 'msg ' + (type || 'erreur'); }
 function effacer(el) { el.className = 'msg'; el.textContent = ''; }
+// Lit le vrai message d'erreur renvoyé par une fonction Supabase
+async function erreurFonction(error, data, defaut) {
+  if (data?.error) return data.error;
+  try { const j = await error?.context?.json(); if (j?.error) return j.error; } catch (_) {}
+  return defaut;
+}
 function euros(n) { return Number(n).toLocaleString('fr-FR', { maximumFractionDigits: 2 }) + ' €'; }
 
 // ───────── Compte ─────────
@@ -386,7 +392,7 @@ async function ouvrirPaiement(id, total) {
   const { data, error } = await sb.functions.invoke('create-payment-intent', { body: { reservation_id: id, app_version: VERSION } });
   if (error || !data?.clientSecret) {
     $('stripe-element').innerHTML = '';
-    return message($('msg-paiement'), data?.error || 'Paiement indisponible pour le moment. Réessayez dans un instant.');
+    return message($('msg-paiement'), await erreurFonction(error, data, 'Paiement indisponible pour le moment. Réessayez dans un instant.'));
   }
   stripe = Stripe(data.mode === 'live' ? STRIPE_PK_LIVE : STRIPE_PK_TEST);
   elements = stripe.elements({
@@ -416,7 +422,7 @@ $('btn-annuler-paiement').onclick = () => { $('paiement').style.display = 'none'
 async function valider(id) {
   if (!confirm('Valider le ménage ? Le paiement sera encaissé.')) return;
   const { data, error } = await sb.functions.invoke('capture-payment', { body: { reservation_id: id } });
-  if (error || data?.error) return alert(data?.error || 'La validation n\'a pas abouti. Réessayez.');
+  if (error || data?.error) return alert(await erreurFonction(error, data, 'La validation n\'a pas abouti. Réessayez.'));
   chargerSuivi();
 }
 

@@ -105,6 +105,8 @@ header{position:sticky;top:0;z-index:50;background:rgba(244,241,234,.86);backdro
 .nav-droite{display:flex;align-items:center;gap:18px}
 .nav-login{color:var(--ink);font-weight:600;font-size:14px;text-decoration:none;white-space:nowrap}
 .nav-login:hover{color:var(--violet)}
+.nav .btn{white-space:nowrap}
+@media(max-width:560px){.brand-nom{display:none}.nav-droite{gap:14px}.nav .btn{padding:10px 16px;font-size:14px}}
 @media(max-width:900px){.links{display:none}}
 
 /* hero */
@@ -258,7 +260,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;
 
 <header>
   <div class="wrap nav">
-    <a class="brand" href="#" aria-label="CleanConnect, accueil"><img src="/logo.jpg?v=4" alt="Logo CleanConnect">CLEANCONNECT</a>
+    <a class="brand" href="#" aria-label="CleanConnect, accueil"><img src="/logo.jpg?v=4" alt="Logo CleanConnect"><span class="brand-nom">CLEANCONNECT</span></a>
     <nav class="links" aria-label="Navigation principale">
       <a href="#fonctionnement">Comment ça marche</a>
       <a href="#tarifs">Tarifs</a>

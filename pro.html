@@ -144,8 +144,13 @@
     </div>
 
     <div class="carte">
-      <h2>2. Vos documents</h2>
-      <p class="petit">Photo ou PDF. Ils sont vérifiés par l'équipe CleanConnect sous 24 à 48 h.</p>
+      <h2>2. Votre SIRET et vos documents</h2>
+      <label for="siret">Numéro de SIRET (14 chiffres)</label>
+      <input id="siret" inputmode="numeric" autocomplete="off" placeholder="123 456 789 00012">
+      <button class="btn btn2" id="btn-siret" type="button" style="margin-top:12px">Enregistrer mon SIRET</button>
+      <div id="siret-etat" class="petit" style="margin-top:10px"></div>
+      <div id="msg-siret" class="msg"></div>
+      <p class="petit" style="margin-top:22px">Documents : photo ou PDF. Votre SIRET est vérifié automatiquement auprès de l'annuaire officiel des entreprises, et votre identité par Stripe à la création de votre compte de paiement.</p>
       <div id="docs"></div>
       <div id="msg-docs" class="msg"></div>
     </div>
@@ -339,13 +344,18 @@ async function afficher() {
   $('bloc-compte').classList.add('cache');
   $('bloc-dossier').classList.remove('cache');
   await chargerDossier();
+  // Retour de Stripe ou SIRET en attente : on relance la vérification de son dossier, puis on rafraîchit.
+  if (!pro.documents_valides && ((pro.stripe_account_id && !pro.stripe_ok) || pro.siret_statut === 'en_attente')) {
+    const { error } = await sb.functions.invoke('verifier-pros', { body: { pro_id: session.user.id } });
+    if (!error) await chargerDossier();
+  }
 }
 
 // ───────── Dossier ─────────
 async function chargerDossier() {
   const u = session.user;
   const { data } = await sb.from('pros')
-    .select('first_name, last_name, city, documents_valides, stripe_account_id, rc_pro_valide, rc_pro_envoye_at, rc_pro_motif_refus, rc_pro_expire_le')
+    .select('first_name, last_name, city, documents_valides, stripe_account_id, rc_pro_valide, rc_pro_envoye_at, rc_pro_motif_refus, rc_pro_expire_le, siret, siret_statut, siret_motif, stripe_ok, stripe_motif')
     .eq('id', u.id).maybeSingle();
   pro = data || {};
   const { data: z } = await sb.rpc('ma_zone_pro');
@@ -376,6 +386,13 @@ async function chargerDossier() {
   }).join('');
   $('docs').querySelectorAll('input[type=file]').forEach(inp => inp.onchange = () => envoyerDoc(inp.dataset.doc, inp.files[0]));
 
+  // SIRET
+  if (pro.siret && !$('siret').value) $('siret').value = pro.siret.replace(/(\d{3})(\d{3})(\d{3})(\d{5})/, '$1 $2 $3 $4');
+  $('siret-etat').textContent = !pro.siret ? '' :
+    pro.siret_statut === 'ok' ? '✓ SIRET vérifié.' :
+    pro.siret_statut === 'a_verifier' ? `SIRET à vérifier par notre équipe : ${pro.siret_motif || ''}` :
+    'SIRET enregistré, vérification en cours (quelques minutes).';
+
   // RC Pro
   if (pro.rc_pro_valide) { $('rc-etat').textContent = `Attestation validée, valable jusqu'au ${new Date(pro.rc_pro_expire_le).toLocaleDateString('fr-FR')}.`; $('rc-form').classList.add('cache'); }
   else if (pro.rc_pro_envoye_at && !pro.rc_pro_motif_refus) { $('rc-etat').textContent = 'Attestation reçue, en cours de vérification.'; $('rc-form').classList.add('cache'); }
@@ -383,7 +400,8 @@ async function chargerDossier() {
 
   // Stripe
   if (pro.stripe_account_id) {
-    $('stripe-etat').textContent = 'Votre compte de paiement est créé. Si Stripe vous demande encore des informations, reprenez ici.';
+    $('stripe-etat').textContent = pro.stripe_ok ? '✓ Compte de paiement validé par Stripe.'
+      : 'Votre compte de paiement est créé. Si Stripe vous demande encore des informations, reprenez ici.';
     $('btn-stripe').textContent = 'Compléter mon compte de paiement';
   }
 
@@ -392,9 +410,9 @@ async function chargerDossier() {
   const etapes = [
     ['Compte créé', 'ok'],
     ['Zone d\'intervention', zone && (zone.lat != null || zone.city) ? 'ok' : ''],
-    ['Documents', pro.documents_valides ? 'ok' : docsOk ? 'attente' : ''],
+    ['SIRET et documents', pro.documents_valides ? 'ok' : (docsOk || pro.siret) ? 'attente' : ''],
     ['Assurance RC Pro', pro.rc_pro_valide ? 'ok' : pro.rc_pro_envoye_at && !pro.rc_pro_motif_refus ? 'attente' : ''],
-    ['Compte de paiement', pro.stripe_account_id ? 'ok' : ''],
+    ['Compte de paiement', pro.stripe_ok ? 'ok' : pro.stripe_account_id ? 'attente' : ''],
   ];
   $('etapes').innerHTML = etapes.map(([t, e], i) => `<div class="etape">
     <div class="pastille ${e}">${e === 'ok' ? '✓' : i + 1}</div>
@@ -442,6 +460,20 @@ $('btn-rc').onclick = async () => {
   $('btn-rc').disabled = false;
   if (e2) return message($('msg-rc'), (e2.message || '').includes('attestation_expiree') ? 'Cette attestation est déjà expirée.' : 'Envoi impossible. Réessayez.');
   message($('msg-rc'), 'Attestation envoyée. Notre équipe la vérifie sous 24 à 48 h.', 'ok');
+  chargerDossier();
+};
+
+$('btn-siret').onclick = async () => {
+  effacer($('msg-siret'));
+  const siret = $('siret').value.replace(/\D/g, '');
+  if (siret.length !== 14) return message($('msg-siret'), 'Le SIRET doit comporter 14 chiffres.');
+  $('btn-siret').disabled = true;
+  const { error } = await sb.rpc('enregistrer_siret', { p_siret: siret });
+  if (error) { $('btn-siret').disabled = false; return message($('msg-siret'), (error.message || '').includes('siret_invalide') ? 'Ce numéro de SIRET n\'est pas valide. Vérifiez-le.' : 'Enregistrement impossible. Réessayez.'); }
+  message($('msg-siret'), 'SIRET enregistré. Vérification en cours…', 'ok');
+  await sb.functions.invoke('verifier-pros', { body: { pro_id: session.user.id } }).catch(() => {});
+  $('btn-siret').disabled = false;
+  effacer($('msg-siret'));
   chargerDossier();
 };
 

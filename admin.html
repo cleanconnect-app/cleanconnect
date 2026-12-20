@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Admin — CleanConnect</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/dist/umd/supabase.min.js"></script>
+<style>
+  :root{--ivoire:#F4F1EA;--carte:#FBFAF6;--encre:#15101F;--violet:#5B3FD6;--violet-c:#EEE9FF;--vert:#1F9D6B;--vert-c:#E3F5EC;--orange:#8A6A12;--orange-c:#F7ECD0;--gris:#6B6676;--ligne:#E3DED3;--rouge:#C0392B}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--ivoire);color:var(--encre);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;line-height:1.5}
+  header{background:var(--encre);color:var(--ivoire);padding:18px 24px;display:flex;justify-content:space-between;align-items:center}
+  header a{color:var(--ivoire);text-decoration:none}
+  .logo{font-weight:800;letter-spacing:.18em;font-size:15px}
+  .logo span{font-weight:400;letter-spacing:.05em}
+  main{max-width:980px;margin:0 auto;padding:32px 20px 80px}
+  h1{font-size:28px;margin:0 0 6px}
+  .sous{color:var(--gris);margin:0 0 24px}
+  .carte{background:var(--carte);border:1px solid var(--ligne);border-radius:14px;padding:22px;margin-bottom:16px}
+  label{display:block;font-size:13px;font-weight:600;margin:14px 0 6px}
+  input{width:100%;padding:12px 14px;border:1px solid var(--ligne);border-radius:10px;font:inherit;background:#fff}
+  button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:10px 16px;cursor:pointer}
+  .btn{background:var(--violet);color:#fff}
+  .btn2{background:transparent;color:var(--violet);border:1px solid var(--violet)}
+  .btn-rouge{background:transparent;color:var(--rouge);border:1px solid var(--rouge)}
+  button:disabled{opacity:.5}
+  .petit{font-size:13px;color:var(--gris)}
+  .msg{margin-top:12px;font-size:14px;color:var(--rouge)}
+  .filtres{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+  .filtres button{background:#fff;border:1px solid var(--ligne);color:var(--gris)}
+  .filtres button.actif{background:var(--encre);color:var(--ivoire);border-color:var(--encre)}
+  .tete{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
+  .tete h2{font-size:18px;margin:0}
+  .badge{display:inline-block;font-size:12px;font-weight:700;padding:4px 10px;border-radius:99px;white-space:nowrap}
+  .vert{background:var(--vert-c);color:var(--vert)}
+  .orange{background:var(--orange-c);color:var(--orange)}
+  .gris{background:#EEE;color:var(--gris)}
+  .grille{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px}
+  .bloc{background:#fff;border:1px solid var(--ligne);border-radius:12px;padding:14px}
+  .bloc h3{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--gris);margin:0 0 8px}
+  .bloc p{margin:6px 0 0;font-size:14px}
+  .liens a{display:inline-block;margin:6px 10px 0 0;color:var(--violet);font-weight:600;font-size:14px;text-decoration:none}
+  .actions{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap}
+  .cache{display:none}
+  @media(max-width:760px){.grille{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <a href="/" class="logo">CLEAN<span>CONNECT</span> · admin</a>
+  <a href="#" id="deconnexion" class="petit cache" style="color:var(--ivoire)">Se déconnecter</a>
+</header>
+<main>
+  <section id="bloc-connexion" class="carte cache" style="max-width:420px">
+    <h1>Admin</h1>
+    <p class="petit">Réservé au compte administrateur de CleanConnect.</p>
+    <form id="form-connexion">
+      <label for="email">Email</label><input id="email" type="email" autocomplete="email" required>
+      <label for="mdp">Mot de passe</label><input id="mdp" type="password" autocomplete="current-password" required>
+      <button class="btn" type="submit" style="width:100%;margin-top:18px">Se connecter</button>
+      <div id="msg-connexion" class="msg"></div>
+    </form>
+  </section>
+
+  <section id="bloc-admin" class="cache">
+    <h1>Dossiers des pros</h1>
+    <p class="sous">SIRET et identité (Stripe) sont vérifiés automatiquement toutes les heures. Vous validez les attestations RC Pro et les dossiers en orange.</p>
+    <div class="filtres">
+      <button data-f="traiter" class="actif">À traiter</button>
+      <button data-f="attente">En cours</button>
+      <button data-f="actives">Actives</button>
+      <button data-f="tous">Toutes</button>
+    </div>
+    <div id="liste"></div>
+  </section>
+</main>
+
+<script>
+const sb = supabase.createClient('https://zzkitwxvzjsgwgguynlr.supabase.co', 'sb_publishable_83NVj2lPgTMsKlAySPkbKw_tlU78b3-');
+const $ = (id) => document.getElementById(id);
+const e = (t) => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const slugify = (t) => (t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || 'pro';
+const date = (d) => d ? new Date(d).toLocaleDateString('fr-FR') : '';
+const DOCS = { cni: "Pièce d'identité", rib: 'RIB', siret: 'Avis SIRENE', carte_vitale: 'Carte Vitale' };
+let dossiers = [], filtre = 'traiter';
+
+// Une pro est « à traiter » si un point attend une décision : orange (SIRET ou Stripe) ou RC Pro reçue non validée.
+const rcAValider = (p) => p.rc_pro_url && !p.rc_pro_valide && !p.rc_pro_motif_refus;
+const orange = (p) => !p.documents_valides && (p.siret_statut === 'a_verifier' || (p.stripe_compte && !p.stripe_ok && p.stripe_motif && !/pas termin|en cours/.test(p.stripe_motif)));
+const active = (p) => p.documents_valides && p.rc_pro_valide && p.rc_pro_expire_le && new Date(p.rc_pro_expire_le) >= new Date(new Date().toDateString());
+
+function badgeSiret(p) {
+  if (!p.siret) return '<span class="badge gris">Pas encore saisi</span>';
+  if (p.siret_statut === 'ok') return '<span class="badge vert">Vérifié</span>';
+  if (p.siret_statut === 'a_verifier') return '<span class="badge orange">À vérifier</span>';
+  return '<span class="badge gris">Vérification en cours</span>';
+}
+function badgeStripe(p) {
+  if (!p.stripe_compte) return '<span class="badge gris">Pas encore créé</span>';
+  if (p.stripe_ok) return '<span class="badge vert">Validé</span>';
+  return `<span class="badge ${orange(p) ? 'orange' : 'gris'}">${e(p.stripe_motif || 'Vérification en cours')}</span>`;
+}
+function badgeRc(p) {
+  if (p.rc_pro_valide) return `<span class="badge vert">Validée jusqu'au ${date(p.rc_pro_expire_le)}</span>`;
+  if (p.rc_pro_motif_refus) return '<span class="badge gris">Refusée, en attente d\'une nouvelle</span>';
+  if (p.rc_pro_url) return '<span class="badge orange">À valider</span>';
+  return '<span class="badge gris">Pas encore envoyée</span>';
+}
+
+function afficherListe() {
+  document.querySelectorAll('.filtres button').forEach(b => b.classList.toggle('actif', b.dataset.f === filtre));
+  const liste = dossiers.filter(p =>
+    filtre === 'tous' ? true :
+    filtre === 'actives' ? active(p) :
+    filtre === 'traiter' ? (orange(p) || rcAValider(p)) :
+    !active(p) && !orange(p) && !rcAValider(p));
+  if (!liste.length) { $('liste').innerHTML = '<p class="petit">Rien ici pour le moment.</p>'; return; }
+  $('liste').innerHTML = liste.map(p => `
+    <div class="carte" data-id="${p.pro_id}">
+      <div class="tete">
+        <div><h2>${e(p.prenom)} ${e(p.nom)}</h2>
+          <div class="petit">${e(p.email)} · ${e(p.telephone)} · ${e(p.ville)} · inscrite le ${date(p.inscrite_le)}</div></div>
+        <span class="badge ${active(p) ? 'vert' : p.documents_valides ? 'vert' : orange(p) ? 'orange' : 'gris'}">${active(p) ? 'Active' : p.documents_valides ? 'Dossier validé · RC Pro manquante' : orange(p) ? 'À vérifier' : 'Inscription en cours'}</span>
+      </div>
+      <div class="grille">
+        <div class="bloc"><h3>SIRET</h3>${badgeSiret(p)}
+          ${p.siret ? `<p>${e(p.siret)}</p>` : ''}${p.siret_nom ? `<p class="petit">${e(p.siret_nom)}</p>` : ''}
+          ${p.siret_motif ? `<p style="color:var(--orange)">${e(p.siret_motif)}</p>` : ''}</div>
+        <div class="bloc"><h3>Identité · Stripe</h3>${badgeStripe(p)}
+          <div class="liens" data-docs="${e(slugify(p.nom))}-${e(slugify(p.prenom))}-${p.pro_id.slice(0, 6)}"></div></div>
+        <div class="bloc"><h3>RC Pro</h3>${badgeRc(p)}
+          ${p.rc_pro_url ? `<p>${e(p.rc_pro_assureur)} · expire le ${date(p.rc_pro_expire_le)}</p>
+            <div class="liens"><a href="#" data-ouvrir="${e(p.rc_pro_url)}">Voir l'attestation</a></div>` : ''}
+          ${rcAValider(p) ? `<div class="actions">
+            <button class="btn" data-rc="ok">Valider</button><button class="btn-rouge" data-rc="non">Refuser</button></div>` : ''}</div>
+      </div>
+      ${orange(p) ? `<div class="actions"><button class="btn2" data-dossier="ok">Valider le dossier quand même</button></div>` : ''}
+    </div>`).join('');
+  brancherCartes();
+}
+
+async function lienSigne(chemin) {
+  const { data } = await sb.storage.from('pro-documents').createSignedUrl(chemin, 300);
+  return data?.signedUrl;
+}
+
+function brancherCartes() {
+  document.querySelectorAll('[data-docs]').forEach(async (zone) => {
+    const { data } = await sb.storage.from('pro-documents').list(zone.dataset.docs);
+    const fichiers = (data || []).filter(f => f.name !== '.emptyFolderPlaceholder');
+    zone.innerHTML = fichiers.length ? fichiers.map(f => {
+      const type = Object.keys(DOCS).find(k => f.name.startsWith(k + '_'));
+      return `<a href="#" data-ouvrir="${e(zone.dataset.docs + '/' + f.name)}">${e(DOCS[type] || f.name)}</a>`;
+    }).join('') : '<span class="petit">Aucun document déposé</span>';
+  });
+  document.getElementById('liste').onclick = async (ev) => {
+    const a = ev.target.closest('[data-ouvrir]');
+    if (a) {
+      ev.preventDefault();
+      const fen = window.open('', '_blank');
+      const url = await lienSigne(a.dataset.ouvrir);
+      if (url) fen.location = url; else { fen.close(); alert('Document introuvable.'); }
+      return;
+    }
+    const carte = ev.target.closest('[data-id]');
+    if (!carte) return;
+    const id = carte.dataset.id;
+    const rc = ev.target.closest('[data-rc]');
+    if (rc) {
+      let motif = null;
+      if (rc.dataset.rc === 'non') {
+        motif = prompt('Motif du refus (envoyé à la pro) :', 'Attestation illisible ou incomplète');
+        if (!motif) return;
+      }
+      rc.disabled = true;
+      const { error } = await sb.rpc('admin_valider_rc_pro', { p_pro: id, p_valide: rc.dataset.rc === 'ok', p_motif: motif });
+      if (error) { rc.disabled = false; return alert('Erreur : ' + error.message); }
+      return charger();
+    }
+    const d = ev.target.closest('[data-dossier]');
+    if (d) {
+      if (!confirm('Valider ce dossier malgré le point à vérifier ?')) return;
+      d.disabled = true;
+      const { error } = await sb.rpc('admin_valider_dossier', { p_pro: id, p_valide: true });
+      if (error) { d.disabled = false; return alert('Erreur : ' + error.message); }
+      return charger();
+    }
+  };
+}
+
+async function charger() {
+  const { data, error } = await sb.rpc('admin_dossiers_pros');
+  if (error) {
+    await sb.auth.signOut();
+    $('bloc-admin').classList.add('cache'); $('bloc-connexion').classList.remove('cache');
+    $('msg-connexion').textContent = (error.message || '').includes('interdit') ? 'Ce compte n\'est pas administrateur.' : 'Chargement impossible. Réessayez.';
+    return;
+  }
+  dossiers = data || [];
+  $('bloc-connexion').classList.add('cache'); $('bloc-admin').classList.remove('cache'); $('deconnexion').classList.remove('cache');
+  afficherListe();
+}
+
+document.querySelectorAll('.filtres button').forEach(b => b.onclick = () => { filtre = b.dataset.f; afficherListe(); });
+$('form-connexion').onsubmit = async (ev) => {
+  ev.preventDefault(); $('msg-connexion').textContent = '';
+  const { error } = await sb.auth.signInWithPassword({ email: $('email').value.trim(), password: $('mdp').value });
+  if (error) return $('msg-connexion').textContent = 'Email ou mot de passe incorrect.';
+  charger();
+};
+$('deconnexion').onclick = async (ev) => { ev.preventDefault(); await sb.auth.signOut(); location.reload(); };
+
+(async () => {
+  const { data } = await sb.auth.getSession();
+  if (data.session) charger(); else $('bloc-connexion').classList.remove('cache');
+})();
+</script>
+</body>
+</html>

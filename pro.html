@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Espace pro – CleanConnect</title>
+<meta name="description" content="Devenez pro CleanConnect : créez votre compte, choisissez votre zone d'intervention et déposez vos documents en ligne.">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/dist/umd/supabase.min.js"></script>
+<style>
+  :root{--ivoire:#F4F1EA;--carte:#FBFAF6;--encre:#15101F;--violet:#5B3FD6;--violet-c:#EEE9FF;--vert:#1F9D6B;--vert-c:#E3F5EC;--gris:#6B6676;--ligne:#E3DED3;--rouge:#C0392B}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--ivoire);color:var(--encre);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;line-height:1.5}
+  header{background:var(--encre);color:var(--ivoire);padding:18px 24px;display:flex;justify-content:space-between;align-items:center}
+  header a{color:var(--ivoire);text-decoration:none}
+  .logo{font-weight:800;letter-spacing:.18em;font-size:15px}
+  .logo span{font-weight:400;letter-spacing:.05em}
+  main{max-width:720px;margin:0 auto;padding:32px 20px 80px}
+  h1{font-size:30px;line-height:1.15;margin:0 0 8px}
+  h2{font-size:19px;margin:0 0 16px}
+  .sous{color:var(--gris);margin:0 0 28px}
+  .carte{background:var(--carte);border:1px solid var(--ligne);border-radius:14px;padding:24px;margin-bottom:20px}
+  label{display:block;font-size:13px;font-weight:600;margin:14px 0 6px}
+  input,select,textarea{width:100%;padding:12px 14px;border:1px solid var(--ligne);border-radius:10px;font:inherit;background:#fff;color:var(--encre)}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--violet);border-color:transparent}
+  .ligne2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:13px 20px;cursor:pointer}
+  .btn{background:var(--violet);color:#fff;width:100%;margin-top:20px}
+  .btn:disabled{opacity:.5;cursor:default}
+  .btn2{background:transparent;color:var(--violet);border:1px solid var(--violet)}
+  .btn-petit{padding:9px 14px;font-size:14px;margin:10px 8px 0 0}
+  .onglets{display:flex;gap:8px;margin-bottom:8px}
+  .onglets button{flex:1;background:transparent;border:1px solid var(--ligne);color:var(--gris)}
+  .onglets button.actif{background:var(--encre);color:var(--ivoire);border-color:var(--encre)}
+  .prix{display:flex;justify-content:space-between;align-items:baseline;margin-top:20px;padding-top:16px;border-top:1px solid var(--ligne)}
+  .prix strong{font-size:24px}
+  .petit{font-size:13px;color:var(--gris)}
+  .msg{margin-top:14px;padding:12px 14px;border-radius:10px;font-size:14px;display:none}
+  .msg.erreur{display:block;background:#FDECEA;color:var(--rouge)}
+  .msg.ok{display:block;background:var(--vert-c);color:var(--vert)}
+  .resa{border:1px solid var(--ligne);border-radius:12px;padding:16px;margin-bottom:12px;background:#fff}
+  .resa-tete{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+  .badge{font-size:12px;font-weight:700;padding:4px 10px;border-radius:99px;white-space:nowrap;background:var(--violet-c);color:var(--violet)}
+  .badge.vert{background:var(--vert-c);color:var(--vert)}
+  .badge.gris{background:#EEE;color:var(--gris)}
+  .etapes{display:flex;gap:4px;margin:14px 0 4px}
+  .etapes div{flex:1;height:4px;border-radius:4px;background:var(--ligne)}
+  .etapes div.fait{background:var(--vert)}
+  .photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin-top:12px}
+  .photos img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px}
+  .etoiles button{background:none;padding:2px 4px;font-size:26px;color:var(--ligne)}
+  .etoiles button.on{color:#E0A800}
+  #paiement{position:fixed;inset:0;background:rgba(21,16,31,.6);display:none;align-items:center;justify-content:center;padding:20px;z-index:10}
+  #paiement .carte{width:100%;max-width:460px;margin:0}
+  .cache{display:none}
+  .champ-commune{position:relative}
+  #suggestions{position:absolute;left:0;right:0;top:100%;background:#fff;border:1px solid var(--ligne);border-radius:10px;margin-top:4px;z-index:5;overflow:hidden;box-shadow:0 8px 24px rgba(21,16,31,.08)}
+  #suggestions button{display:block;width:100%;text-align:left;background:#fff;border-radius:0;padding:11px 14px;font-weight:500;color:var(--encre)}
+  #suggestions button:hover{background:var(--violet-c)}
+  #suggestions span{color:var(--gris);font-weight:400;font-size:13px}
+  #zone-info{margin-top:8px}
+  footer{text-align:center;color:var(--gris);font-size:13px;padding:30px}
+  @media(max-width:520px){.ligne2{grid-template-columns:1fr}h1{font-size:25px}}
+
+  .etape{display:flex;gap:14px;align-items:flex-start;padding:14px 0;border-top:1px solid var(--ligne)}
+  .etape:first-of-type{border-top:0}
+  .pastille{flex:none;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;background:var(--ligne);color:var(--gris)}
+  .pastille.ok{background:var(--vert);color:#fff}
+  .pastille.attente{background:#F4E6C3;color:#8A6A12}
+  .doc{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--ligne)}
+  .doc:first-child{border-top:0}
+  .rayons{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .rayons button{background:#fff;border:1px solid var(--ligne);color:var(--encre);padding:11px 0}
+  .rayons button.actif{border-color:var(--violet);background:var(--violet-c);color:var(--violet)}
+  .case{display:flex;gap:10px;align-items:flex-start;margin-top:14px;font-size:14px}
+  .case input{width:auto;margin-top:3px}
+  input[type=file]{padding:9px;background:#fff}
+</style>
+</head>
+<body>
+<header>
+  <a href="/" class="logo">CLEAN<span>CONNECT</span></a>
+  <a href="#" id="deconnexion" class="petit cache" style="color:var(--ivoire)">Se déconnecter</a>
+</header>
+
+<main>
+  <h1>Espace pro</h1>
+  <p class="sous">Créez votre compte, choisissez votre zone et déposez vos documents. C'est le même compte que dans l'application CleanConnect.</p>
+
+  <!-- Connexion / inscription -->
+  <section id="bloc-compte" class="carte cache">
+    <div class="onglets">
+      <button id="onglet-creation" class="actif" type="button">Devenir pro</button>
+      <button id="onglet-connexion" type="button">J'ai un compte</button>
+    </div>
+    <form id="form-compte">
+      <div id="champs-creation">
+        <div class="ligne2">
+          <div><label for="prenom">Prénom *</label><input id="prenom" autocomplete="given-name"></div>
+          <div><label for="nom">Nom *</label><input id="nom" autocomplete="family-name"></div>
+        </div>
+        <label for="tel">Téléphone *</label>
+        <input id="tel" type="tel" autocomplete="tel" placeholder="06 00 00 00 00">
+        <label for="commune">Ville d'intervention *</label>
+        <div class="champ-commune">
+          <input id="commune" autocomplete="off" placeholder="Ville ou code postal">
+          <div id="suggestions" class="cache"></div>
+        </div>
+        <label>Je me déplace jusqu'à</label>
+        <div class="rayons" id="rayons-creation"></div>
+      </div>
+      <label for="email">Email *</label>
+      <input id="email" type="email" autocomplete="email" required>
+      <label for="mdp">Mot de passe *</label>
+      <input id="mdp" type="password" autocomplete="new-password" minlength="6" required placeholder="6 caractères minimum">
+      <label class="case" id="case-cgu"><input type="checkbox" id="cgu"> <span>J'accepte les <a href="/cgu.html" target="_blank">conditions générales d'utilisation</a> pour les professionnelles.</span></label>
+      <button class="btn" id="btn-compte" type="submit">Créer mon compte pro</button>
+      <div id="msg-compte" class="msg"></div>
+    </form>
+  </section>
+
+  <!-- Tableau de bord d'inscription -->
+  <section id="bloc-dossier" class="cache">
+    <div class="carte">
+      <h2 id="bonjour">Votre dossier</h2>
+      <div id="etapes"></div>
+    </div>
+
+    <div class="carte">
+      <h2>1. Votre zone d'intervention</h2>
+      <label for="commune2">Ville</label>
+      <div class="champ-commune">
+        <input id="commune2" autocomplete="off" placeholder="Ville ou code postal">
+        <div id="suggestions2" class="cache"></div>
+      </div>
+      <label>Je me déplace jusqu'à</label>
+      <div class="rayons" id="rayons-zone"></div>
+      <button class="btn" id="btn-zone" type="button">Enregistrer ma zone</button>
+      <div id="msg-zone" class="msg"></div>
+    </div>
+
+    <div class="carte">
+      <h2>2. Vos documents</h2>
+      <p class="petit">Photo ou PDF. Ils sont vérifiés par l'équipe CleanConnect sous 24 à 48 h.</p>
+      <div id="docs"></div>
+      <div id="msg-docs" class="msg"></div>
+    </div>
+
+    <div class="carte">
+      <h2>3. Votre assurance RC Pro</h2>
+      <p class="petit" id="rc-etat">Obligatoire, avec la garantie des biens confiés (les objets du client que vous manipulez).</p>
+      <div id="rc-form">
+        <label for="rc-fichier">Attestation (photo ou PDF)</label>
+        <input id="rc-fichier" type="file" accept="image/*,application/pdf">
+        <label for="rc-assureur">Assureur</label>
+        <input id="rc-assureur" placeholder="Ex. : AXA, MAAF, Hiscox…">
+        <label for="rc-date">Date d'expiration</label>
+        <input id="rc-date" type="date">
+        <label class="case"><input type="checkbox" id="rc-biens"> <span>Mon contrat couvre la responsabilité civile professionnelle et les biens confiés.</span></label>
+        <button class="btn" id="btn-rc" type="button">Envoyer mon attestation</button>
+      </div>
+      <div id="msg-rc" class="msg"></div>
+    </div>
+
+    <div class="carte">
+      <h2>4. Votre compte de paiement</h2>
+      <p class="petit" id="stripe-etat">Pour recevoir l'argent de vos missions directement sur votre compte bancaire, via Stripe, notre partenaire de paiement sécurisé.</p>
+      <button class="btn" id="btn-stripe" type="button">Créer mon compte de paiement</button>
+      <div id="msg-stripe" class="msg"></div>
+    </div>
+
+    <div class="carte">
+      <h2>5. Recevoir vos missions</h2>
+      <p class="petit">Les missions arrivent dans l'application CleanConnect, avec le suivi GPS et les photos. Connectez-vous avec le même email et le même mot de passe dès que l'application est disponible : votre dossier vous y attend.</p>
+    </div>
+  </section>
+</main>
+
+<footer>CleanConnect · <a href="mailto:contact@mycleanconnect.fr" style="color:var(--gris)">contact@mycleanconnect.fr</a></footer>
+
+<script>
+const SUPABASE_URL = 'https://zzkitwxvzjsgwgguynlr.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_83NVj2lPgTMsKlAySPkbKw_tlU78b3-';
+const CGU_VERSION = '2026-12-10';
+const RAYONS = [10, 20, 30, 50];
+const DOCS = [
+  { id: 'cni', label: "Carte d'identité", detail: 'Recto et verso', obligatoire: true },
+  { id: 'rib', label: 'RIB bancaire', detail: 'Pour recevoir vos paiements', obligatoire: true },
+  { id: 'siret', label: 'Avis de situation SIRENE', detail: 'Justificatif auto-entrepreneur (n° SIRET)', obligatoire: true },
+  { id: 'carte_vitale', label: 'Carte Vitale', detail: 'Facultatif', obligatoire: false },
+];
+
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const $ = (id) => document.getElementById(id);
+const echapper = (t) => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function message(el, texte, type) { el.textContent = texte; el.className = 'msg ' + (type || 'erreur'); }
+function effacer(el) { el.className = 'msg'; el.textContent = ''; }
+const slugify = (t) => (t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || 'pro';
+
+let session = null, modeCreation = true, pro = null, dossier = '';
+let communeCreation = null, rayonCreation = 20, communeZone = null, rayonZone = 20;
+
+// ───────── Recherche de commune (toutes les communes de France) ─────────
+function brancherCommune(champ, liste, onChoix) {
+  let minuteur = null;
+  champ.addEventListener('input', () => {
+    onChoix(null, true);
+    clearTimeout(minuteur);
+    const q = champ.value.trim();
+    if (q.length < 2 || (/^\d+$/.test(q) && q.length < 5)) { liste.classList.add('cache'); return; }
+    minuteur = setTimeout(async () => {
+      const champs = 'fields=nom,code,codesPostaux,centre,codeDepartement&limit=8';
+      const url = /^\d{5}$/.test(q)
+        ? `https://geo.api.gouv.fr/communes?codePostal=${q}&${champs}`
+        : `https://geo.api.gouv.fr/communes?nom=${encodeURIComponent(q)}&boost=population&${champs}`;
+      try {
+        const res = await (await fetch(url)).json();
+        liste.innerHTML = res.length
+          ? res.map((c, i) => `<button type="button" data-i="${i}">${echapper(c.nom)} <span>${echapper((c.codesPostaux || [])[0] || c.codeDepartement)}</span></button>`).join('')
+          : '<button type="button" disabled>Aucune commune trouvée</button>';
+        [...liste.querySelectorAll('button[data-i]')].forEach(b => b.onclick = () => {
+          const c = res[b.dataset.i];
+          const commune = { nom: c.nom, code: c.code, cp: (c.codesPostaux || [])[0] || '', lat: c.centre?.coordinates?.[1] ?? null, lng: c.centre?.coordinates?.[0] ?? null };
+          champ.value = `${commune.nom}${commune.cp ? ' (' + commune.cp + ')' : ''}`;
+          liste.classList.add('cache');
+          onChoix(commune, false);
+        });
+        liste.classList.remove('cache');
+      } catch (_) { liste.classList.add('cache'); }
+    }, 250);
+  });
+  document.addEventListener('click', (e) => { if (!e.target.closest('.champ-commune')) liste.classList.add('cache'); });
+}
+function brancherRayons(zone, get, set) {
+  zone.innerHTML = RAYONS.map(r => `<button type="button" data-r="${r}">${r} km</button>`).join('');
+  const maj = () => [...zone.children].forEach(b => b.classList.toggle('actif', Number(b.dataset.r) === get()));
+  [...zone.children].forEach(b => b.onclick = () => { set(Number(b.dataset.r)); maj(); });
+  maj();
+  return maj;
+}
+brancherCommune($('commune'), $('suggestions'), (c, efface) => { if (!efface || c) communeCreation = c; if (efface) communeCreation = null; });
+brancherRayons($('rayons-creation'), () => rayonCreation, (r) => rayonCreation = r);
+brancherCommune($('commune2'), $('suggestions2'), (c, efface) => { communeZone = efface ? null : c; });
+const majRayonsZone = brancherRayons($('rayons-zone'), () => rayonZone, (r) => rayonZone = r);
+
+// ───────── Compte ─────────
+function basculer(creation) {
+  modeCreation = creation;
+  $('onglet-creation').classList.toggle('actif', creation);
+  $('onglet-connexion').classList.toggle('actif', !creation);
+  $('champs-creation').classList.toggle('cache', !creation);
+  $('case-cgu').classList.toggle('cache', !creation);
+  $('mdp').autocomplete = creation ? 'new-password' : 'current-password';
+  $('btn-compte').textContent = creation ? 'Créer mon compte pro' : 'Se connecter';
+  effacer($('msg-compte'));
+}
+$('onglet-creation').onclick = () => basculer(true);
+$('onglet-connexion').onclick = () => basculer(false);
+
+$('form-compte').onsubmit = async (e) => {
+  e.preventDefault();
+  effacer($('msg-compte'));
+  const email = $('email').value.trim(), password = $('mdp').value;
+  if (modeCreation) {
+    const prenom = $('prenom').value.trim(), nom = $('nom').value.trim(), tel = $('tel').value.trim();
+    if (!prenom || !nom || !tel) return message($('msg-compte'), 'Remplissez votre prénom, votre nom et votre téléphone.');
+    if (!communeCreation) return message($('msg-compte'), 'Choisissez votre ville dans la liste.');
+    if (!$('cgu').checked) return message($('msg-compte'), 'Cochez la case pour accepter les conditions générales.');
+    $('btn-compte').disabled = true;
+    const maintenant = new Date().toISOString();
+    const { data, error } = await sb.auth.signUp({
+      email, password,
+      options: {
+        emailRedirectTo: location.origin + location.pathname,
+        data: {
+          full_name: `${prenom} ${nom}`, first_name: prenom, last_name: nom, phone: tel,
+          city: communeCreation.nom, role: 'pro', member_since: maintenant,
+          cgu_accepted_at: maintenant, cgu_version: CGU_VERSION, cgu_role: 'pro',
+          // Zone choisie à l'inscription, enregistrée à la première connexion
+          zone_lat: communeCreation.lat, zone_lng: communeCreation.lng,
+          zone_code: communeCreation.code, zone_rayon: rayonCreation,
+        },
+      },
+    });
+    $('btn-compte').disabled = false;
+    if (error) return message($('msg-compte'), error.message.includes('registered') ? 'Un compte existe déjà avec cet email : connectez-vous.' : 'Création impossible. Vérifiez votre email et réessayez.');
+    if (!data.session) message($('msg-compte'), 'Compte créé ! Ouvrez l\'email de confirmation que nous venons de vous envoyer, puis revenez ici pour déposer vos documents.', 'ok');
+  } else {
+    $('btn-compte').disabled = true;
+    const { error } = await sb.auth.signInWithPassword({ email, password });
+    $('btn-compte').disabled = false;
+    if (error) message($('msg-compte'), 'Email ou mot de passe incorrect.');
+  }
+};
+$('deconnexion').onclick = async (e) => { e.preventDefault(); await sb.auth.signOut(); };
+
+// Première connexion : profil pro, CGU et zone (comme dans l'application)
+async function preparerProfil(user) {
+  const m = user.user_metadata || {};
+  if (m.role !== 'pro') return false;
+  let { data: ligne } = await sb.from('pros').select('id').eq('id', user.id).maybeSingle();
+  if (!ligne) {
+    await sb.rpc('creer_profil_pro', { p_first_name: m.first_name || '', p_last_name: m.last_name || '', p_phone: m.phone || null, p_city: m.city || null });
+    await sb.rpc('accepter_cgu', { p_role: 'pro', p_version: m.cgu_version || CGU_VERSION });
+    if (m.zone_lat != null) {
+      await sb.rpc('maj_zone_pro', { p_city: m.city, p_lat: m.zone_lat, p_lng: m.zone_lng, p_code: m.zone_code || null, p_rayon: m.zone_rayon || 20 });
+    }
+  }
+  return true;
+}
+
+sb.auth.onAuthStateChange((_e, s) => { session = s; setTimeout(afficher, 0); });
+
+async function afficher() {
+  const connecte = !!session;
+  $('deconnexion').classList.toggle('cache', !connecte);
+  if (!connecte) { $('bloc-compte').classList.remove('cache'); $('bloc-dossier').classList.add('cache'); return; }
+  const estPro = await preparerProfil(session.user);
+  if (!estPro) {
+    $('bloc-compte').classList.remove('cache'); $('bloc-dossier').classList.add('cache');
+    return message($('msg-compte'), 'Ce compte est un compte client. Créez un compte pro avec un autre email.');
+  }
+  $('bloc-compte').classList.add('cache');
+  $('bloc-dossier').classList.remove('cache');
+  await chargerDossier();
+}
+
+// ───────── Dossier ─────────
+async function chargerDossier() {
+  const u = session.user;
+  const { data } = await sb.from('pros')
+    .select('first_name, last_name, city, documents_valides, stripe_account_id, rc_pro_valide, rc_pro_envoye_at, rc_pro_motif_refus, rc_pro_expire_le')
+    .eq('id', u.id).maybeSingle();
+  pro = data || {};
+  const { data: z } = await sb.rpc('ma_zone_pro');
+  const zone = Array.isArray(z) ? z[0] : z;
+  if (zone) {
+    rayonZone = zone.rayon_km || 20; majRayonsZone();
+    if (zone.city && !communeZone) $('commune2').value = zone.city;
+  }
+  dossier = `${slugify(pro.last_name)}-${slugify(pro.first_name)}-${u.id.slice(0, 6)}`;
+  $('bonjour').textContent = `Bonjour ${pro.first_name || ''}, voici votre dossier`;
+
+  // Documents déjà envoyés
+  let envoyes = [];
+  try {
+    const { data: fichiers } = await sb.storage.from('pro-documents').list(dossier);
+    envoyes = DOCS.map(d => d.id).filter(id => (fichiers || []).some(f => f.name.startsWith(id + '_')));
+  } catch (_) {}
+  $('docs').innerHTML = DOCS.map(d => {
+    const ok = envoyes.includes(d.id);
+    const etat = ok ? (pro.documents_valides ? '<span class="badge vert">Validé</span>' : '<span class="badge">En vérification</span>')
+                    : `<span class="badge gris">${d.obligatoire ? 'À envoyer' : 'Facultatif'}</span>`;
+    return `<div class="doc">
+      <div><strong>${d.label}</strong><br><span class="petit">${d.detail}</span></div>
+      <div style="text-align:right">${etat}<br>
+        <label class="petit" style="color:var(--violet);cursor:pointer;font-weight:600">${ok ? 'Remplacer' : 'Envoyer'}
+          <input type="file" accept="image/*,application/pdf" class="cache" data-doc="${d.id}"></label>
+      </div></div>`;
+  }).join('');
+  $('docs').querySelectorAll('input[type=file]').forEach(inp => inp.onchange = () => envoyerDoc(inp.dataset.doc, inp.files[0]));
+
+  // RC Pro
+  if (pro.rc_pro_valide) { $('rc-etat').textContent = `Attestation validée, valable jusqu'au ${new Date(pro.rc_pro_expire_le).toLocaleDateString('fr-FR')}.`; $('rc-form').classList.add('cache'); }
+  else if (pro.rc_pro_envoye_at && !pro.rc_pro_motif_refus) { $('rc-etat').textContent = 'Attestation reçue, en cours de vérification.'; $('rc-form').classList.add('cache'); }
+  else if (pro.rc_pro_motif_refus) { $('rc-etat').textContent = `Attestation refusée : ${pro.rc_pro_motif_refus}. Envoyez-en une nouvelle.`; }
+
+  // Stripe
+  if (pro.stripe_account_id) {
+    $('stripe-etat').textContent = 'Votre compte de paiement est créé. Si Stripe vous demande encore des informations, reprenez ici.';
+    $('btn-stripe').textContent = 'Compléter mon compte de paiement';
+  }
+
+  // Étapes
+  const docsOk = DOCS.filter(d => d.obligatoire).every(d => envoyes.includes(d.id));
+  const etapes = [
+    ['Compte créé', 'ok'],
+    ['Zone d\'intervention', zone && (zone.lat != null || zone.city) ? 'ok' : ''],
+    ['Documents', pro.documents_valides ? 'ok' : docsOk ? 'attente' : ''],
+    ['Assurance RC Pro', pro.rc_pro_valide ? 'ok' : pro.rc_pro_envoye_at && !pro.rc_pro_motif_refus ? 'attente' : ''],
+    ['Compte de paiement', pro.stripe_account_id ? 'ok' : ''],
+  ];
+  $('etapes').innerHTML = etapes.map(([t, e], i) => `<div class="etape">
+    <div class="pastille ${e}">${e === 'ok' ? '✓' : i + 1}</div>
+    <div><strong>${t}</strong><br><span class="petit">${e === 'ok' ? 'Terminé' : e === 'attente' ? 'En vérification' : 'À faire'}</span></div></div>`).join('');
+}
+
+async function envoyerDoc(id, fichier) {
+  effacer($('msg-docs'));
+  if (!fichier) return;
+  if (fichier.size > 10 * 1024 * 1024) return message($('msg-docs'), 'Fichier trop lourd (10 Mo maximum).');
+  const pdf = fichier.type.includes('pdf');
+  const chemin = `${dossier}/${id}_${Date.now()}.${pdf ? 'pdf' : 'jpg'}`;
+  message($('msg-docs'), 'Envoi en cours…', 'ok');
+  const { error } = await sb.storage.from('pro-documents').upload(chemin, fichier, { contentType: fichier.type || (pdf ? 'application/pdf' : 'image/jpeg'), upsert: false });
+  if (error) return message($('msg-docs'), 'Envoi impossible. Réessayez.');
+  message($('msg-docs'), 'Document envoyé. Il sera vérifié sous 24 à 48 h.', 'ok');
+  chargerDossier();
+}
+
+$('btn-zone').onclick = async () => {
+  effacer($('msg-zone'));
+  const z = communeZone;
+  const { data: actuelle } = await sb.rpc('ma_zone_pro');
+  const a = (Array.isArray(actuelle) ? actuelle[0] : actuelle) || {};
+  const { error } = await sb.rpc('maj_zone_pro', {
+    p_city: z ? z.nom : a.city, p_lat: z ? z.lat : a.lat, p_lng: z ? z.lng : a.lng,
+    p_code: z ? z.code : null, p_rayon: rayonZone,
+  });
+  message($('msg-zone'), error ? 'Enregistrement impossible. Réessayez.' : `C'est enregistré : vous recevrez les missions jusqu'à ${rayonZone} km autour de ${z ? z.nom : a.city}.`, error ? 'erreur' : 'ok');
+  if (!error) chargerDossier();
+};
+
+$('btn-rc').onclick = async () => {
+  effacer($('msg-rc'));
+  const fichier = $('rc-fichier').files[0], assureur = $('rc-assureur').value.trim(), date = $('rc-date').value;
+  if (!fichier) return message($('msg-rc'), 'Ajoutez la photo ou le PDF de votre attestation.');
+  if (!assureur) return message($('msg-rc'), 'Indiquez le nom de votre assureur.');
+  if (!date) return message($('msg-rc'), 'Indiquez la date d\'expiration.');
+  if (!$('rc-biens').checked) return message($('msg-rc'), 'Cochez la case pour confirmer les garanties de votre contrat.');
+  $('btn-rc').disabled = true;
+  const pdf = fichier.type.includes('pdf');
+  const chemin = `rc-pro/${session.user.id}/${Date.now()}.${pdf ? 'pdf' : 'jpg'}`;
+  const { error: e1 } = await sb.storage.from('pro-documents').upload(chemin, fichier, { contentType: fichier.type || 'application/pdf', upsert: false });
+  const { error: e2 } = e1 ? { error: e1 } : await sb.rpc('envoyer_rc_pro', { p_chemin: chemin, p_assureur: assureur, p_expire_le: date, p_biens_confies: true });
+  $('btn-rc').disabled = false;
+  if (e2) return message($('msg-rc'), (e2.message || '').includes('attestation_expiree') ? 'Cette attestation est déjà expirée.' : 'Envoi impossible. Réessayez.');
+  message($('msg-rc'), 'Attestation envoyée. Notre équipe la vérifie sous 24 à 48 h.', 'ok');
+  chargerDossier();
+};
+
+$('btn-stripe').onclick = async () => {
+  effacer($('msg-stripe'));
+  $('btn-stripe').disabled = true;
+  message($('msg-stripe'), 'Ouverture de Stripe…', 'ok');
+  if (!pro.stripe_account_id) {
+    const { data, error } = await sb.functions.invoke('create-stripe-account', { body: { email: session.user.email } });
+    if (error || !data?.account_id) { $('btn-stripe').disabled = false; return message($('msg-stripe'), 'Impossible de créer le compte de paiement. Réessayez.'); }
+  }
+  const { data: lien, error } = await sb.functions.invoke('create-account-link', { body: {} });
+  $('btn-stripe').disabled = false;
+  if (error || !lien?.url) return message($('msg-stripe'), 'Impossible d\'ouvrir Stripe. Réessayez.');
+  location.href = lien.url;
+};
+
+(async () => {
+  const { data } = await sb.auth.getSession();
+  session = data.session;
+  afficher();
+})();
+</script>
+</body>
+</html>

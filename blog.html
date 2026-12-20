@@ -42,6 +42,10 @@ nav{position:sticky;top:0;z-index:100;padding:18px 48px;display:flex;align-items
 footer{border-top:1px solid rgba(22,17,31,0.10);padding:40px 28px;text-align:center;color:#8E8699;font-size:0.8rem;font-weight:600}
 footer a{color:#5E566D;text-decoration:none}
 footer a:hover{color:#5B3FD6}
+.nav-links a.nav-login{color:#16111F;font-weight:800}
+.nav-links a.nav-login{white-space:nowrap}
+@media(max-width:480px){.nav-links li:has(.nav-cta){display:none}}
+@media(max-width:760px){.nav-links a.nav-login{display:inline}nav{padding:14px 18px!important}.nav-links{gap:14px!important}.nav-cta{padding:8px 14px!important;font-size:.8rem!important;white-space:nowrap}}
 </style>
 </head>
 <body>
@@ -54,7 +58,8 @@ footer a:hover{color:#5B3FD6}
     <li><a href="tarifs.html">Tarifs</a></li>
     <li><a href="devenir-pro.html">Devenir Pro</a></li>
     <li><a href="conciergeries.html">Conciergeries</a></li>
-    <li><a href="index.html#signup" class="nav-cta">Rejoindre →</a></li>
+    <li><a href="/connexion.html" class="nav-login">Se connecter</a></li>
+    <li><a href="/index.html#lancement" class="nav-cta">Rejoindre →</a></li>
   </ul>
 </nav>
 

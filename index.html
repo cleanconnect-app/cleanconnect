@@ -102,6 +102,9 @@ header{position:sticky;top:0;z-index:50;background:rgba(244,241,234,.86);backdro
 .links{display:flex;gap:30px;font-size:15px;font-weight:500;color:#3a3346}
 .links a:hover{color:var(--violet)}
 .nav .btn{padding:11px 20px;font-size:14px}
+.nav-droite{display:flex;align-items:center;gap:18px}
+.nav-login{color:var(--ink);font-weight:600;font-size:14px;text-decoration:none;white-space:nowrap}
+.nav-login:hover{color:var(--violet)}
 @media(max-width:900px){.links{display:none}}
 
 /* hero */
@@ -263,7 +266,8 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;
       <a href="#pros">Devenir pro</a>
       <a href="#faq">FAQ</a>
     </nav>
-    <a class="btn btn-violet" href="#lancement">Être prévenu</a>
+    <div class="nav-droite"><a class="nav-login" href="/connexion.html">Se connecter</a>
+    <a class="btn btn-violet" href="#lancement">Être prévenu</a></div>
   </div>
 </header>
 

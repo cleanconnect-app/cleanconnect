@@ -120,6 +120,7 @@
       <label class="case" id="case-cgu"><input type="checkbox" id="cgu"> <span>J'accepte les <a href="/cgu.html" target="_blank">conditions générales d'utilisation</a> pour les professionnelles.</span></label>
       <button class="btn" id="btn-compte" type="submit">Créer mon compte pro</button>
       <div id="msg-compte" class="msg"></div>
+      <p class="petit" style="margin-top:12px"><a href="#" id="oubli" style="color:var(--violet);font-weight:600">Mot de passe oublié ?</a></p>
     </form>
   </section>
 
@@ -184,6 +185,19 @@
     </div>
   </section>
 </main>
+<div id="bloc-nouveau" style="display:none;position:fixed;inset:0;background:rgba(21,16,31,.6);z-index:20;align-items:center;justify-content:center;padding:20px">
+  <div class="carte" style="width:100%;max-width:420px;margin:0">
+    <h2>Nouveau mot de passe</h2>
+    <p class="petit">8 caractères minimum, avec une lettre, un chiffre et un caractère spécial.</p>
+    <form id="form-nouveau">
+      <label for="mdp-n1">Nouveau mot de passe</label><input id="mdp-n1" type="password" autocomplete="new-password" required>
+      <label for="mdp-n2">Confirmez</label><input id="mdp-n2" type="password" autocomplete="new-password" required>
+      <button class="btn" type="submit">Enregistrer</button>
+      <div id="msg-nouveau" class="msg"></div>
+    </form>
+  </div>
+</div>
+
 
 <footer>CleanConnect · <a href="mailto:contact@mycleanconnect.fr" style="color:var(--gris)">contact@mycleanconnect.fr</a></footer>
 
@@ -496,6 +510,28 @@ $('btn-stripe').onclick = async () => {
   session = data.session;
   afficher();
 })();
+
+// ───────── Mot de passe oublié ─────────
+$('oubli').onclick = async (ev) => {
+  ev.preventDefault();
+  effacer($('msg-compte'));
+  const email = $('email').value.trim();
+  if (!email) return message($('msg-compte'), 'Tapez d\'abord votre email ci-dessus.');
+  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+  if (error) return message($('msg-compte'), 'Envoi impossible. Réessayez dans quelques minutes.');
+  message($('msg-compte'), 'Email envoyé : ouvrez le lien reçu pour choisir un nouveau mot de passe.', 'ok');
+};
+sb.auth.onAuthStateChange((evt) => { if (evt === 'PASSWORD_RECOVERY') $('bloc-nouveau').style.display = 'flex'; });
+$('form-nouveau').onsubmit = async (ev) => {
+  ev.preventDefault();
+  effacer($('msg-nouveau'));
+  const m1 = $('mdp-n1').value, m2 = $('mdp-n2').value;
+  const err = verifierMdp(m1, m2);
+  if (err) return message($('msg-nouveau'), err);
+  const { error } = await sb.auth.updateUser({ password: m1 });
+  if (error) return message($('msg-nouveau'), 'Enregistrement impossible : le lien a peut-être expiré. Redemandez-en un.');
+  location.replace(location.pathname);
+};
 </script>
 </body>
 </html>

@@ -33,6 +33,10 @@ li{margin-bottom:8px}
 .disclaimer{font-size:0.82rem;color:#5E566D;font-style:italic;margin-top:40px;padding-top:20px;border-top:1px solid rgba(22,17,31,0.12)}
 footer{border-top:1px solid rgba(22,17,31,0.10);padding:40px 28px;text-align:center;color:#8E8699;font-size:0.8rem;font-weight:600}
 footer a{color:#5E566D;text-decoration:none}
+.nav-links a.nav-login{color:#16111F;font-weight:800}
+.nav-links a.nav-login{white-space:nowrap}
+@media(max-width:480px){.nav-links li:has(.nav-cta){display:none}}
+@media(max-width:760px){.nav-links a.nav-login{display:inline}nav{padding:14px 18px!important}.nav-links{gap:14px!important}.nav-cta{padding:8px 14px!important;font-size:.8rem!important;white-space:nowrap}}
 </style>
 </head>
 <body>
@@ -43,7 +47,8 @@ footer a{color:#5E566D;text-decoration:none}
     <li><a href="index.html">Accueil</a></li>
     <li><a href="tarifs.html">Tarifs</a></li>
     <li><a href="blog.html">Blog</a></li>
-    <li><a href="index.html#signup" class="nav-cta">Rejoindre →</a></li>
+    <li><a href="/connexion.html" class="nav-login">Se connecter</a></li>
+    <li><a href="/index.html#lancement" class="nav-cta">Rejoindre →</a></li>
   </ul>
 </nav>
 

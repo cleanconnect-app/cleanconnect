@@ -51,7 +51,7 @@
   .etoiles button.on{color:#E0A800}
   #paiement{position:fixed;inset:0;background:rgba(21,16,31,.6);display:none;align-items:center;justify-content:center;padding:20px;z-index:10}
   #paiement .carte{width:100%;max-width:460px;margin:0}
-  .cache{display:none}
+  .cache{display:none!important}
   .champ-commune{position:relative}
   #suggestions{position:absolute;left:0;right:0;top:100%;background:#fff;border:1px solid var(--ligne);border-radius:10px;margin-top:4px;z-index:5;overflow:hidden;box-shadow:0 8px 24px rgba(21,16,31,.08)}
   #suggestions button{display:block;width:100%;text-align:left;background:#fff;border-radius:0;padding:11px 14px;font-weight:500;color:var(--encre)}
@@ -112,7 +112,7 @@
       <input id="email" type="email" autocomplete="email" required>
       <label for="mdp">Mot de passe *</label>
       <input id="mdp" type="password" autocomplete="new-password" required>
-      <div id="champ-mdp2" class="cache">
+      <div id="champ-mdp2">
         <p class="petit" style="margin:4px 0 0">8 caractères minimum, avec une lettre, un chiffre et un caractère spécial (! ? @ # *…).</p>
         <label for="mdp2">Confirmez le mot de passe *</label>
         <input id="mdp2" type="password" autocomplete="new-password">

@@ -137,6 +137,10 @@ header{position:sticky;top:0;z-index:50;background:rgba(244,241,234,.86);backdro
 .f2 .ic{background:var(--soft);color:var(--violet)}
 .ic{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:rgba(31,181,154,.15);color:var(--green);font-size:16px}
 .float small{display:block;font-weight:500;color:var(--grey);font-size:12px}
+details.video-confiance{margin:20px 0 0;max-width:380px;background:none;border:0;padding:0;box-shadow:none;border-radius:0}
+details.video-confiance summary{display:block;font-size:15px;white-space:nowrap;cursor:pointer;list-style:none;text-align:center;font-weight:600;color:var(--violet);background:var(--soft);border-radius:999px;padding:14px 12px}
+.video-confiance summary::-webkit-details-marker{display:none}details.video-confiance summary::after,details.video-confiance[open] summary::after{content:none}
+.video-confiance video{display:block;width:100%;max-width:300px;aspect-ratio:9/16;margin:16px auto 0;border-radius:22px;background:var(--ink)}
 @media(max-width:900px){.hero-grid{grid-template-columns:1fr}.phones{height:600px;margin-top:20px}.ph1{left:50%;right:auto;transform:translateX(-62%);width:250px}.ph2{right:0;width:220px}.f1{left:0;top:40px}.f2{left:0;bottom:40px}}
 
 /* trust */
@@ -284,6 +288,10 @@ footer a{white-space:nowrap}
         </span>
       </div>
       <p class="launch">-10 % sur le premier ménage pour nos 50 premiers clients.</p>
+      <details class="video-confiance">
+        <summary>▶ Pourquoi nous faire confiance ? (37 s)</summary>
+        <video controls playsinline preload="none" poster="/img/confiance-clients.jpg" src="/video/confiance-clients.mp4" aria-label="Vidéo : pourquoi faire confiance à CleanConnect"></video>
+      </details>
     </div>
     <div class="phones" aria-hidden="true">
       <div class="phone ph2"><img src="img/reserver.jpg" alt="" width="900" height="1957"></div>
@@ -457,6 +465,13 @@ footer a{white-space:nowrap}
       setTimeout(function(){ img.src = el.dataset.img; img.style.opacity = 1; }, 200);
     });
   });
+})();
+
+// vidéo de confiance : lecture à l'ouverture, pause à la fermeture
+(function(){
+  var d = document.querySelector(".video-confiance"); if(!d) return;
+  var v = d.querySelector("video");
+  d.addEventListener("toggle", function(){ if(d.open){ var p = v.play(); if(p) p.catch(function(){}); } else { v.pause(); } });
 })();
 
 // apparition au défilement

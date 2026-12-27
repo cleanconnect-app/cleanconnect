@@ -200,6 +200,18 @@ section{padding:110px 0}
 .formules ul{list-style:none}
 .formules li{display:flex;justify-content:space-between;align-items:baseline;padding:13px 0;border-top:1px solid var(--line);font-size:16px}
 .formules li b{font-size:28px;font-weight:700;letter-spacing:-.04em}
+h2 em{font-style:normal;color:var(--violet)}
+.nouveau{display:inline-flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);padding:9px 18px 9px 14px;border-radius:999px;font-size:14px;font-weight:600;margin-bottom:22px}
+.nouveau b{color:#0E7A66}
+#airbnb .lead strong{color:var(--ink);font-weight:600}
+.formules .tag{align-self:flex-start}
+.formules .tag.vert{background:rgba(31,181,154,.14);color:#0E7A66}
+.formules .tag.gris{background:rgba(21,16,31,.06);color:var(--ink)}
+.formules .top li b{color:var(--violet)}
+.abnb-plus{display:flex;flex-wrap:wrap;gap:12px 30px;justify-content:center;margin-top:28px;font-weight:600;font-size:15px}
+.abnb-plus span{display:flex;align-items:center;gap:10px}
+.abnb-plus span::before{content:"";width:20px;height:20px;border-radius:50%;background:var(--green) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E") center/12px no-repeat}
+@media(max-width:560px){.abnb-plus{flex-direction:column;align-items:flex-start}}
 .abnb-pied{color:var(--grey);font-size:15px;margin-top:20px}
 @media(max-width:900px){.formules{grid-template-columns:1fr}}
 @media(max-width:560px){.abnb-photos{gap:10px}.abnb-photos figure{aspect-ratio:3/4}.abnb-photos figcaption{top:10px;left:10px;font-size:13px;padding:5px 12px}}
@@ -380,9 +392,10 @@ footer a{white-space:nowrap}
 <section id="airbnb" class="reveal" style="padding-bottom:0">
   <div class="wrap">
     <div class="center">
-      <span class="eyebrow">Nouveau · Ménage Airbnb</span>
-      <h2>Vos voyageurs partent.<br>On s'occupe du reste.</h2>
-      <p class="lead">Un prix fixe selon la taille du logement, connu avant de réserver. Et les photos de chaque pièce, avant et après.</p>
+      <span class="nouveau"><i class="dot"></i><span><b>Nouveau</b> · Ménage Airbnb</span></span>
+      <h2>Vos voyageurs partent.<br><em>On s'occupe du reste.</em></h2>
+      <p class="lead"><strong>Un prix fixe</strong> selon la taille du logement, connu avant de réserver.</p>
+      <div class="abnb-plus"><span>Lit refait</span><span>Pro déclarée et assurée</span><span>Photos de chaque pièce</span></div>
     </div>
     <div class="abnb-photos">
       <figure><img src="img/airbnb-avant.jpg" alt="Chambre avant le ménage : lit défait et serviette au sol" loading="lazy" width="900" height="1200"><figcaption>Avant</figcaption></figure>
@@ -390,9 +403,9 @@ footer a{white-space:nowrap}
     </div>
     <p class="illus">Images d'illustration</p>
     <div class="formules">
-      <div class="price"><h3>Ménage + lit refait</h3><p>Vos draps propres sont déjà sur place.</p><ul><li>Studio <b>45 €</b></li><li>T2 <b>65 €</b></li><li>T3 <b>90 €</b></li></ul></div>
-      <div class="price top"><h3>Tout compris, linge lavé</h3><p>Ménage, lit refait, draps et serviettes lavés puis rapportés au passage suivant.</p><ul><li>Studio <b>59 €</b></li><li>T2 <b>85 €</b></li><li>T3 <b>115 €</b></li></ul></div>
-      <div class="price"><h3>Premier ménage</h3><p>Le grand nettoyage avant de commencer à louer.</p><ul><li>Studio <b>120 €</b></li><li>T2 <b>160 €</b></li><li>T3 <b>200 €</b></li></ul></div>
+      <div class="price"><span class="tag vert">L'essentiel</span><h3>Ménage + lit refait</h3><p>Vos draps propres sont déjà sur place.</p><ul><li>Studio <b>45 €</b></li><li>T2 <b>65 €</b></li><li>T3 <b>90 €</b></li></ul></div>
+      <div class="price top"><span class="tag">Zéro linge à gérer</span><h3>Tout compris, linge lavé</h3><p>Ménage, lit refait, draps et serviettes lavés puis rapportés au passage suivant.</p><ul><li>Studio <b>59 €</b></li><li>T2 <b>85 €</b></li><li>T3 <b>115 €</b></li></ul></div>
+      <div class="price"><span class="tag gris">Avant de louer</span><h3>Premier ménage</h3><p>Le grand nettoyage pour bien démarrer.</p><ul><li>Studio <b>120 €</b></li><li>T2 <b>160 €</b></li><li>T3 <b>200 €</b></li></ul></div>
     </div>
     <p class="abnb-pied">Linge lavé selon les pros disponibles dans votre ville. Logement plus grand qu'un T3 : 35 € de l'heure.</p>
   </div>
@@ -402,7 +415,7 @@ footer a{white-space:nowrap}
   <div class="wrap">
     <div class="center">
       <span class="eyebrow">Tarifs</span>
-      <h2>Des prix clairs, sans surprise</h2>
+      <h2>Des prix clairs, <em>sans surprise</em></h2>
       <p class="lead">Le prix est affiché avant de réserver. Pas d'abonnement, pas de frais cachés.</p>
     </div>
     <div class="prices">

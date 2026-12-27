@@ -54,7 +54,7 @@
         "name": "Services de ménage",
         "itemListElement": [
           { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Entretien régulier" }, "price": "30", "priceCurrency": "EUR", "unitText": "heure" },
-          { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Ménage Airbnb" }, "price": "35", "priceCurrency": "EUR", "unitText": "heure" },
+          { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Ménage Airbnb au forfait" }, "price": "45", "priceCurrency": "EUR" },
           { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Ménage en profondeur" }, "price": "40", "priceCurrency": "EUR", "unitText": "heure" },
           { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Ménage fin de bail" }, "price": "129", "priceCurrency": "EUR" },
           { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Ménage fin de chantier" }, "price": "179", "priceCurrency": "EUR" }
@@ -64,7 +64,7 @@
     {
       "@type": "FAQPage",
       "mainEntity": [
-        { "@type": "Question", "name": "Combien coûte une femme de ménage avec CleanConnect ?", "acceptedAnswer": { "@type": "Answer", "text": "L'entretien régulier est à 30 € de l'heure, le ménage Airbnb à 35 € de l'heure et le ménage en profondeur à 40 € de l'heure. Le ménage de fin de bail est au forfait dès 129 € et le ménage de fin de chantier dès 179 €, selon la taille du logement." } },
+        { "@type": "Question", "name": "Combien coûte une femme de ménage avec CleanConnect ?", "acceptedAnswer": { "@type": "Answer", "text": "L'entretien régulier est à 30 € de l'heure et le ménage en profondeur à 40 € de l'heure. Le ménage Airbnb est au forfait dès 45 € pour un studio, ou dès 59 € avec le linge lavé. Le ménage de fin de bail est au forfait dès 129 € et le ménage de fin de chantier dès 179 €, selon la taille du logement." } },
         { "@type": "Question", "name": "Les professionnelles sont-elles vérifiées et assurées ?", "acceptedAnswer": { "@type": "Answer", "text": "Oui. Chaque professionnelle envoie sa pièce d'identité et ses documents avant sa première mission, et doit être couverte par une assurance responsabilité civile professionnelle." } },
         { "@type": "Question", "name": "Dans quelles villes CleanConnect est-il disponible ?", "acceptedAnswer": { "@type": "Answer", "text": "CleanConnect est disponible partout en France. Si aucune professionnelle n'est encore disponible dans votre ville, activez l'alerte dans l'application pour être prévenu dès qu'une professionnelle arrive près de chez vous." } },
         { "@type": "Question", "name": "Comment se passe le paiement ?", "acceptedAnswer": { "@type": "Answer", "text": "Le paiement se fait par carte, de façon sécurisée, directement dans l'application. Vous ne payez qu'une fois qu'une professionnelle a accepté votre demande, et vos factures sont disponibles dans l'application." } },
@@ -187,6 +187,23 @@ section{padding:110px 0}
 .gallery .phone::before{width:66px;height:19px;top:17px}
 .gallery figcaption{text-align:center;font-weight:600;margin-top:16px;font-size:15px}
 
+/* airbnb */
+.abnb-photos{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:50px}
+.abnb-photos figure{position:relative;border-radius:var(--r);overflow:hidden;aspect-ratio:4/3}
+.abnb-photos img{width:100%;height:100%;object-fit:cover;object-position:50% 72%;display:block}
+.abnb-photos figcaption{position:absolute;top:18px;left:18px;background:#fff;color:var(--ink);font-weight:600;font-size:15px;padding:7px 16px;border-radius:999px}
+.abnb-photos .ap figcaption{background:var(--green);color:#fff}
+.illus{font-size:13px;color:var(--grey);margin-top:10px}
+.formules{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:24px}
+.formules .price{display:flex;flex-direction:column}
+.formules .price p{flex:1;margin-bottom:14px}
+.formules ul{list-style:none}
+.formules li{display:flex;justify-content:space-between;align-items:baseline;padding:13px 0;border-top:1px solid var(--line);font-size:16px}
+.formules li b{font-size:28px;font-weight:700;letter-spacing:-.04em}
+.abnb-pied{color:var(--grey);font-size:15px;margin-top:20px}
+@media(max-width:900px){.formules{grid-template-columns:1fr}}
+@media(max-width:560px){.abnb-photos{gap:10px}.abnb-photos figure{aspect-ratio:3/4}.abnb-photos figcaption{top:10px;left:10px;font-size:13px;padding:5px 12px}}
+
 /* pricing */
 .prices{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:56px}
 .price{background:#fff;border-radius:var(--r);padding:30px;border:1.5px solid transparent}
@@ -259,6 +276,7 @@ footer a{white-space:nowrap}
     <a class="brand" href="#" aria-label="CleanConnect, accueil"><img src="/logo.jpg?v=4" alt="Logo CleanConnect"><span class="brand-nom">CLEANCONNECT</span></a>
     <nav class="links" aria-label="Navigation principale">
       <a href="#fonctionnement">Comment ça marche</a>
+      <a href="#airbnb">Airbnb</a>
       <a href="#tarifs">Tarifs</a>
       <a href="#conciergeries">Conciergeries</a>
       <a href="#entreprises">Entreprises</a>
@@ -359,6 +377,27 @@ footer a{white-space:nowrap}
   </div>
 </section>
 
+<section id="airbnb" class="reveal" style="padding-bottom:0">
+  <div class="wrap">
+    <div class="center">
+      <span class="eyebrow">Nouveau · Ménage Airbnb</span>
+      <h2>Vos voyageurs partent.<br>On s'occupe du reste.</h2>
+      <p class="lead">Un prix fixe selon la taille du logement, connu avant de réserver. Et les photos de chaque pièce, avant et après.</p>
+    </div>
+    <div class="abnb-photos">
+      <figure><img src="img/airbnb-avant.jpg" alt="Chambre avant le ménage : lit défait et serviette au sol" loading="lazy" width="900" height="1200"><figcaption>Avant</figcaption></figure>
+      <figure class="ap"><img src="img/airbnb-apres.jpg" alt="La même chambre après le ménage : lit refait et serviettes pliées" loading="lazy" width="900" height="1200"><figcaption>Après</figcaption></figure>
+    </div>
+    <p class="illus">Images d'illustration</p>
+    <div class="formules">
+      <div class="price"><h3>Ménage + lit refait</h3><p>Vos draps propres sont déjà sur place.</p><ul><li>Studio <b>45 €</b></li><li>T2 <b>65 €</b></li><li>T3 <b>90 €</b></li></ul></div>
+      <div class="price top"><h3>Tout compris, linge lavé</h3><p>Ménage, lit refait, draps et serviettes lavés puis rapportés au passage suivant.</p><ul><li>Studio <b>59 €</b></li><li>T2 <b>85 €</b></li><li>T3 <b>115 €</b></li></ul></div>
+      <div class="price"><h3>Premier ménage</h3><p>Le grand nettoyage avant de commencer à louer.</p><ul><li>Studio <b>120 €</b></li><li>T2 <b>160 €</b></li><li>T3 <b>200 €</b></li></ul></div>
+    </div>
+    <p class="abnb-pied">Linge lavé selon les pros disponibles dans votre ville. Logement plus grand qu'un T3 : 35 € de l'heure.</p>
+  </div>
+</section>
+
 <section id="tarifs" class="reveal">
   <div class="wrap">
     <div class="center">
@@ -368,7 +407,7 @@ footer a{white-space:nowrap}
     </div>
     <div class="prices">
       <div class="price"><h3>Entretien régulier</h3><p>Le ménage classique de votre maison ou appartement.</p><div class="amount">30 € <small>/ heure</small></div></div>
-      <div class="price top"><span class="tag">Propriétaires Airbnb</span><h3>Ménage Airbnb</h3><p>La remise en état entre deux voyageurs.</p><div class="amount">35 € <small>/ heure</small></div></div>
+      <div class="price top"><span class="tag">Propriétaires Airbnb</span><h3>Ménage Airbnb</h3><p>Le forfait entre deux voyageurs, lit refait. Dès 59 € avec le linge lavé.</p><div class="amount"><small>dès</small> 45 €</div></div>
       <div class="price"><h3>Ménage en profondeur</h3><p>Chaque recoin, du sol au plafond.</p><div class="amount">40 € <small>/ heure</small></div></div>
     </div>
     <div class="forfaits">
@@ -390,7 +429,7 @@ footer a{white-space:nowrap}
         <li>Une pro vérifiée réservée en quelques secondes, même la veille d'une arrivée.</li>
         <li>Vous suivez son arrivée en direct sur la carte.</li>
         <li>Photos avant/après envoyées à la fin : la preuve pour vos propriétaires.</li>
-        <li>Tarif Airbnb : 35 €/h, -10 % sur votre premier ménage pour nos 50 premiers clients.</li>
+        <li>Forfait dès 45 € pour un studio, dès 59 € avec le linge lavé. -10 % sur votre premier ménage pour nos 50 premiers clients.</li>
       </ul>
       <div class="cta" style="grid-column:1/-1;margin-top:10px">
         <a class="btn btn-violet" href="https://apps.apple.com/fr/app/id6761825311" rel="noopener">Tester sur un logement</a>
@@ -436,7 +475,7 @@ footer a{white-space:nowrap}
     <h2>Tout ce que vous voulez savoir</h2>
   </div>
   <div class="wrap faq">
-    <details><summary>Combien coûte une femme de ménage avec CleanConnect ?</summary><p>L'entretien régulier est à 30 € de l'heure, le ménage Airbnb à 35 € de l'heure et le ménage en profondeur à 40 € de l'heure. Le ménage de fin de bail est au forfait dès 129 € et le ménage de fin de chantier dès 179 €, selon la taille du logement.</p></details>
+    <details><summary>Combien coûte une femme de ménage avec CleanConnect ?</summary><p>L'entretien régulier est à 30 € de l'heure et le ménage en profondeur à 40 € de l'heure. Le ménage Airbnb est au forfait dès 45 € pour un studio, ou dès 59 € avec le linge lavé. Le ménage de fin de bail est au forfait dès 129 € et le ménage de fin de chantier dès 179 €, selon la taille du logement.</p></details>
     <details><summary>Les professionnelles sont-elles vérifiées et assurées ?</summary><p>Oui. Chaque professionnelle envoie sa pièce d'identité et ses documents avant sa première mission, et doit être couverte par une assurance responsabilité civile professionnelle.</p></details>
     <details><summary>Dans quelles villes CleanConnect est-il disponible ?</summary><p>CleanConnect est disponible partout en France. Si aucune professionnelle n'est encore disponible dans votre ville, activez l'alerte dans l'application pour être prévenu dès qu'une professionnelle arrive près de chez vous.</p></details>
     <details><summary>Comment se passe le paiement ?</summary><p>Le paiement se fait par carte, de façon sécurisée, directement dans l'application. Vous ne payez qu'une fois qu'une professionnelle a accepté votre demande, et vos factures sont disponibles dans l'application.</p></details>

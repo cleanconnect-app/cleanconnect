@@ -6,7 +6,7 @@
 
 <!-- SEO Primordial -->
 <title>Tarifs — CleanConnect, ménage premium partout en France</title>
-<meta name="description" content="Des tarifs clairs, sans commission cachée pour le client. Entretien régulier, Airbnb, deep cleaning — réservez en 3 minutes.">
+<meta name="description" content="Des tarifs clairs, sans commission cachée pour le client. Entretien 30 €/h, ménage Airbnb à prix fixe dès 45 €, ménage en profondeur 40 €/h. Réservez en 3 minutes.">
 <meta name="keywords" content="tarif ménage France, prix femme de ménage, tarif nettoyage Airbnb, prix ménage à domicile, ménage en profondeur">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://mycleanconnect.fr/tarifs.html">
@@ -15,14 +15,14 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://mycleanconnect.fr/tarifs.html">
 <meta property="og:title" content="Tarifs — CleanConnect, ménage premium partout en France">
-<meta property="og:description" content="30€/h entretien, 35€/h Airbnb, 40€/h deep cleaning. Prix clairs, sans frais cachés. Réservez en 3 minutes.">
+<meta property="og:description" content="Entretien 30 €/h, ménage Airbnb au forfait dès 45 €, ménage en profondeur 40 €/h. Prix clairs, sans frais cachés. Réservez en 3 minutes.">
 <meta property="og:image" content="https://mycleanconnect.fr/og-image-v3.jpg">
 <meta property="og:locale" content="fr_FR">
 
 <!-- Twitter Card -->
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Tarifs — CleanConnect, ménage premium partout en France">
-<meta name="twitter:description" content="30€/h entretien, 35€/h Airbnb, 40€/h deep cleaning. Prix clairs, sans frais cachés.">
+<meta name="twitter:description" content="Entretien 30 €/h, ménage Airbnb au forfait dès 45 €, ménage en profondeur 40 €/h. Prix clairs, sans frais cachés.">
 <meta name="twitter:image" content="https://mycleanconnect.fr/og-image-v3.jpg">
 
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -54,10 +54,9 @@
       {
         "@type": "Offer",
         "name": "Ménage Airbnb",
-        "description": "Remise en état complète entre deux séjours locatifs.",
-        "price": "35",
-        "priceCurrency": "EUR",
-        "unitText": "heure"
+        "description": "Forfait entre deux séjours locatifs, lit refait. Dès 59 € avec le linge lavé.",
+        "price": "45",
+        "priceCurrency": "EUR"
       },
       {
         "@type": "Offer",
@@ -118,6 +117,13 @@ nav{position:sticky;top:0;z-index:100;padding:18px 48px;display:flex;align-items
 .forfait-sous{text-align:center;color:#5E566D;font-weight:600;font-size:0.9rem;margin-bottom:28px}
 .price-grid.forfaits{grid-template-columns:repeat(2,1fr);max-width:820px;margin:0 auto}
 @media(max-width:900px){.price-grid.forfaits{grid-template-columns:1fr;max-width:420px}}
+.price-grid.deux{grid-template-columns:repeat(2,1fr);max-width:820px;margin:0 auto}
+@media(max-width:900px){.price-grid.deux{grid-template-columns:1fr;max-width:420px}}
+.forfait-titre em{font-style:normal;color:#5B3FD6}
+.etiq{display:inline-block;font-size:.75rem;font-weight:800;padding:5px 12px;border-radius:100px;margin-bottom:14px}
+.etiq.vert{background:rgba(31,184,157,.14);color:#0E7A66}.etiq.violet{background:#ECE6FF;color:#5B3FD6}.etiq.gris{background:rgba(22,17,31,.06);color:#16111F}
+.abnb .price-desc{min-height:64px;margin-bottom:12px}
+.abnb .featured{border-color:#5B3FD6}.abnb .featured .forfait-list b{color:#5B3FD6}.price-card.featured .price-btn{color:#fff}
 .forfait-list{list-style:none;margin-bottom:28px}
 .forfait-list li{display:flex;align-items:baseline;gap:10px;padding:9px 0;border-bottom:1px solid rgba(22,17,31,0.10);font-size:0.9rem;font-weight:600;color:#3D3548}
 .forfait-list li span{flex:1}
@@ -175,7 +181,7 @@ footer a{white-space:nowrap}
 
 <section class="pricing">
   <div class="container">
-    <div class="price-grid">
+    <div class="price-grid deux">
 
       <div class="price-card">
         <div class="price-icon">🏠</div>
@@ -187,21 +193,6 @@ footer a{white-space:nowrap}
           <li><span>✓</span> Durée ajustée à vos besoins</li>
           <li><span>✓</span> Suivi GPS en direct</li>
           <li><span>✓</span> Paiement sécurisé après prestation</li>
-        </ul>
-        <a href="/reserver.html" class="price-btn">Réserver</a>
-      </div>
-
-      <div class="price-card featured">
-        <div class="price-badge">LE PLUS DEMANDÉ</div>
-        <div class="price-icon">🏨</div>
-        <div class="price-name">Ménage Airbnb</div>
-        <div class="price-desc">Remise en état complète entre deux séjours locatifs.</div>
-        <div class="price-amount"><span class="price-num">35€</span><span class="price-unit">/heure</span></div>
-        <ul class="price-list">
-          <li><span>✓</span> Tout de l'offre Entretien</li>
-          <li><span>✓</span> Linge de lit refait</li>
-          <li><span>✓</span> Check-list qualité conciergerie</li>
-          <li><span>✓</span> Disponible en dernière minute</li>
         </ul>
         <a href="/reserver.html" class="price-btn">Réserver</a>
       </div>
@@ -222,7 +213,34 @@ footer a{white-space:nowrap}
 
     </div>
 
-    <h2 class="forfait-titre">Forfaits</h2>
+    <h2 class="forfait-titre">Ménage Airbnb, <em>à prix fixe</em></h2>
+    <p class="forfait-sous">Selon la taille du logement. Une photo de chaque pièce, avant et après.</p>
+    <div class="price-grid abnb">
+      <div class="price-card">
+        <span class="etiq vert">L'essentiel</span>
+        <div class="price-name">Ménage + lit refait</div>
+        <div class="price-desc">Vos draps propres sont déjà sur place.</div>
+        <ul class="forfait-list"><li><span>Studio ou T1</span><b>45 €</b></li><li><span>T2</span><b>65 €</b></li><li><span>T3</span><b>90 €</b></li></ul>
+        <a href="/reserver.html" class="price-btn">Réserver</a>
+      </div>
+      <div class="price-card featured">
+        <span class="etiq violet">Zéro linge à gérer</span>
+        <div class="price-name">Tout compris, linge lavé</div>
+        <div class="price-desc">Ménage, lit refait, draps et serviettes lavés puis rapportés au passage suivant.</div>
+        <ul class="forfait-list"><li><span>Studio ou T1</span><b>59 €</b></li><li><span>T2</span><b>85 €</b></li><li><span>T3</span><b>115 €</b></li></ul>
+        <a href="/reserver.html" class="price-btn">Réserver</a>
+      </div>
+      <div class="price-card">
+        <span class="etiq gris">Avant de louer</span>
+        <div class="price-name">Premier ménage</div>
+        <div class="price-desc">Le grand nettoyage pour bien démarrer.</div>
+        <ul class="forfait-list"><li><span>Studio ou T1</span><b>120 €</b></li><li><span>T2</span><b>160 €</b></li><li><span>T3</span><b>200 €</b></li></ul>
+        <a href="/reserver.html" class="price-btn">Réserver</a>
+      </div>
+    </div>
+    <p class="forfait-sous" style="margin-top:20px">Linge lavé selon les pros disponibles dans votre ville. Logement plus grand qu'un T3 : 35 € de l'heure.</p>
+
+    <h2 class="forfait-titre">Forfaits <em>déménagement et travaux</em></h2>
     <p class="forfait-sous">Un prix fixe, durée comprise. Pas de majoration urgence sur les forfaits.</p>
     <div class="price-grid forfaits">
       <div class="price-card">
@@ -264,12 +282,12 @@ footer a{white-space:nowrap}
     <h2 style="font-size:clamp(1.6rem,3vw,2.2rem);font-weight:900;margin-bottom:40px">Tout ce qu'il faut savoir</h2>
 
     <div class="faq-item">
-      <div class="faq-q">Y a-t-il des frais cachés en plus du tarif horaire ?</div>
+      <div class="faq-q">Y a-t-il des frais cachés en plus du tarif affiché ?</div>
       <div class="faq-a">Non. Le prix affiché au moment de la réservation est le prix final payé. Aucun frais de service supplémentaire n'est ajouté au paiement.</div>
     </div>
     <div class="faq-item">
       <div class="faq-q">Comment est calculée la durée de ma prestation ?</div>
-      <div class="faq-a">Pour les services à l'heure, vous choisissez de 1 à 4 heures (l'application vous aide à l'estimer selon les pièces). Pour la fin de bail et la fin de chantier, le forfait inclut la durée.</div>
+      <div class="faq-a">Pour les services à l'heure, vous choisissez de 1 à 4 heures (l'application vous aide à l'estimer selon les pièces). Pour le ménage Airbnb, la fin de bail et la fin de chantier, le forfait inclut la durée.</div>
     </div>
     <div class="faq-item">
       <div class="faq-q">Puis-je annuler une réservation ?</div>

@@ -109,7 +109,8 @@
       <label for="service">Service</label>
       <select id="service" required>
         <option value="Entretien régulier">Entretien régulier · 30 € / h</option>
-        <option value="Ménage Airbnb">Ménage Airbnb · 35 € / h</option>
+        <option value="Ménage Airbnb">Ménage Airbnb · forfait dès 45 €</option>
+        <option value="airbnb-heure">Ménage Airbnb, plus grand qu'un T3 · 35 € / h</option>
         <option value="Ménage en profondeur">Ménage en profondeur · 40 € / h</option>
         <option value="Fin de bail">Fin de bail · forfait</option>
         <option value="Fin de chantier">Fin de chantier · forfait</option>
@@ -124,6 +125,15 @@
           <option value="4">4 heures</option>
         </select>
         <label class="case" style="margin-top:10px"><input type="checkbox" id="urgence"> <span>Mode urgence : mission prioritaire auprès des pros, +30 %</span></label>
+      </div>
+      <div id="champ-formule" class="cache">
+        <label for="formule">Forfait</label>
+        <select id="formule">
+          <option value="linge_lave">Tout compris, linge lavé</option>
+          <option value="lit_refait" selected>Ménage + lit refait</option>
+          <option value="premier_menage">Premier ménage avant location</option>
+        </select>
+        <p class="petit" id="formule-info"></p>
       </div>
       <div id="champ-taille" class="cache">
         <label for="taille">Taille du logement</label>
@@ -212,11 +222,25 @@ const VERSION = 'web-1.0';
 
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const $ = (id) => document.getElementById(id);
-const TARIFS = { 'Entretien régulier': 30, 'Ménage Airbnb': 35, 'Ménage en profondeur': 40 };
+const TARIFS = { 'Entretien régulier': 30, 'airbnb-heure': 35, 'Ménage en profondeur': 40 };
 const FORFAITS = {
+  // Ménage Airbnb : la base recalcule toujours le prix (table tarifs_airbnb)
+  linge_lave:        { T1: 59, T2: 85, T3: 115 },
+  lit_refait:        { T1: 45, T2: 65, T3: 90 },
+  premier_menage:    { T1: 120, T2: 160, T3: 200 },
   'Fin de bail':     { T1: 129, T2: 169, T3: 229, T4: 299 },
   'Fin de chantier': { T1: 179, T2: 239, T3: 319, T4: 419 },
 };
+const INFOS_FORMULE = {
+  linge_lave: 'Ménage, lit refait, draps et serviettes lavés puis rapportés au passage suivant. Prévoyez deux jeux de linge.',
+  lit_refait: 'Vos draps propres sont déjà sur place.',
+  premier_menage: 'Le grand nettoyage avant de commencer à louer.',
+};
+// Clé du forfait choisi, ou null pour un service à l'heure
+function forfaitChoisi() {
+  const s = $('service').value;
+  return s === 'Ménage Airbnb' ? $('formule').value : FORFAITS[s] ? s : null;
+}
 let session = null, modeCreation = false, suiviTimer = null;
 let stripe = null, elements = null, resaAPayer = null;
 
@@ -301,7 +325,7 @@ function afficher() {
 
 // ───────── Formulaire ─────────
 // ───────── Commune (toutes les communes de France, base officielle geo.api.gouv.fr) ─────────
-let commune = null, rechercheTimer = null, prosDansZone = 0;
+let commune = null, rechercheTimer = null, prosDansZone = 0, prosLinge = 0;
 const echapper = (t) => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 $('commune').addEventListener('input', () => {
@@ -337,14 +361,18 @@ async function choisirCommune(c) {
   $('zone-info').textContent = 'Recherche des pros près de chez vous…';
   const { data } = await sb.rpc('pros_couvrant', { p_ville: c.nom, p_lat: lat, p_lng: lng });
   prosDansZone = Number(data || 0);
+  const { data: linge } = await sb.rpc('pros_couvrant_linge', { p_ville: c.nom, p_lat: lat, p_lng: lng });
+  prosLinge = Number(linge || 0);
   majZone();
 }
 
 function majZone() {
-  const ok = !!commune && prosDansZone > 0;
+  const sansLinge = !!commune && prosDansZone > 0 && forfaitChoisi() === 'linge_lave' && prosLinge === 0;
+  const ok = !!commune && prosDansZone > 0 && !sansLinge;
   $('btn-resa').disabled = !ok;
   $('btn-alerte').classList.toggle('cache', !commune || prosDansZone > 0);
   if (!commune) { $('zone-info').textContent = ''; return; }
+  if (sansLinge) { $('zone-info').textContent = `Aucune pro ne lave encore le linge près de ${commune.nom}. Choisissez « Ménage + lit refait », avec vos draps propres sur place.`; return; }
   $('zone-info').textContent = ok
     ? `${prosDansZone} pro${prosDansZone > 1 ? 's' : ''} intervien${prosDansZone > 1 ? 'nent' : 't'} à ${commune.nom}.`
     : `Pas encore de pro près de ${commune.nom}. CleanConnect arrive bientôt chez vous : laissez-nous vous prévenir.`;
@@ -359,16 +387,21 @@ document.addEventListener('click', (e) => { if (!e.target.closest('.champ-commun
 
 function majFormulaire() {
   const service = $('service').value;
-  const forfait = !!FORFAITS[service];
-  $('champ-duree').classList.toggle('cache', forfait);
+  const forfait = forfaitChoisi(), airbnb = service === 'Ménage Airbnb';
+  $('champ-formule').classList.toggle('cache', !airbnb);
+  $('formule-info').textContent = INFOS_FORMULE[$('formule').value];
+  const t4 = $('taille').querySelector('[value="T4"]');
+  t4.hidden = t4.disabled = airbnb; // au-delà du T3, l'Airbnb est à l'heure
+  if (airbnb && $('taille').value === 'T4') $('taille').value = 'T3';
+  $('champ-duree').classList.toggle('cache', !!forfait);
   $('champ-taille').classList.toggle('cache', !forfait);
   const urgence = !forfait && $('urgence').checked;
   const tarif = urgence ? Math.round(TARIFS[service] * 1.3) : TARIFS[service];
-  const prix = forfait ? FORFAITS[service][$('taille').value] : tarif * Number($('duree').value);
+  const prix = forfait ? FORFAITS[forfait][$('taille').value] : tarif * Number($('duree').value);
   $('prix').textContent = euros(prix);
   return prix;
 }
-['service', 'duree', 'taille', 'urgence'].forEach(id => $(id).addEventListener('change', majFormulaire));
+['service', 'formule', 'duree', 'taille', 'urgence'].forEach(id => $(id).addEventListener('change', () => { majFormulaire(); majZone(); }));
 
 function creneauMinimum() {
   const d = new Date(Date.now() + 2 * 3600 * 1000);
@@ -381,14 +414,15 @@ $('form-resa').onsubmit = async (e) => {
   effacer($('msg-resa'));
   if (!commune) return message($('msg-resa'), 'Choisissez votre ville dans la liste.');
   const service = $('service').value;
-  const forfait = !!FORFAITS[service];
+  const forfait = forfaitChoisi();
   const user = session.user;
   const ligne = {
     client_id: user.id,
     client_nom: user.user_metadata?.full_name || user.email,
     client_email: user.email,
     statut: 'en_recherche',
-    type_service: service,
+    type_service: service === 'airbnb-heure' ? 'Ménage Airbnb' : service,
+    formule_airbnb: service === 'Ménage Airbnb' ? forfait : null,
     duree: forfait ? 1 : Number($('duree').value),
     taille_logement: forfait ? $('taille').value : null,
     urgence: !forfait && $('urgence').checked,

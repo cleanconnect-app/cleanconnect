@@ -61,6 +61,12 @@
   footer{text-align:center;color:var(--gris);font-size:13px;padding:30px}
   @media(max-width:520px){.ligne2{grid-template-columns:1fr}h1{font-size:25px}}
 
+  .titre-m{font-size:15px;margin:22px 0 10px}
+  .mission{border:1px solid var(--ligne);border-radius:12px;padding:16px;margin-bottom:12px;background:#fff}
+  .mission.dispo{border:2px solid var(--violet)}
+  .mission b.gain{font-size:24px;color:var(--violet);white-space:nowrap}
+  .mission p{margin:8px 0 0;font-size:15px}
+  .mission .btn{margin-top:14px;min-height:48px}
   .etape{display:flex;gap:14px;align-items:flex-start;padding:14px 0;border-top:1px solid var(--ligne)}
   .etape:first-of-type{border-top:0}
   .pastille{flex:none;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;background:var(--ligne);color:var(--gris)}
@@ -134,6 +140,14 @@
 
   <!-- Tableau de bord d'inscription -->
   <section id="bloc-dossier" class="cache">
+    <div class="carte cache" id="carte-missions">
+      <h2>Mes missions</h2>
+      <div id="msg-missions" class="msg" role="status"></div>
+      <h3 class="titre-m">Disponibles près de chez vous</h3>
+      <div id="missions-dispo"></div>
+      <h3 class="titre-m" id="titre-miennes">Mes missions acceptées</h3>
+      <div id="missions-miennes"></div>
+    </div>
     <div class="carte">
       <h2 id="bonjour">Votre dossier</h2>
       <div id="etapes"></div>
@@ -189,7 +203,7 @@
 
     <div class="carte">
       <h2>5. Recevoir vos missions</h2>
-      <p class="petit">Les missions arrivent dans l'application CleanConnect, avec le suivi GPS et les photos. Connectez-vous avec le même email et le même mot de passe dès que l'application est disponible : votre dossier vous y attend.</p>
+      <p class="petit">Une fois votre dossier validé, les missions près de chez vous s'affichent en haut de cette page et dans l'application CleanConnect. L'application reste nécessaire le jour du ménage, pour le suivi de votre arrivée et les photos avant et après.</p>
     </div>
   </section>
 </main>
@@ -357,7 +371,7 @@ sb.auth.onAuthStateChange((_e, s) => { session = s; setTimeout(afficher, 0); });
 async function afficher() {
   const connecte = !!session;
   $('deconnexion').classList.toggle('cache', !connecte);
-  if (!connecte) { $('bloc-compte').classList.remove('cache'); $('bloc-dossier').classList.add('cache'); return; }
+  if (!connecte) { clearInterval(minuteurMissions); minuteurMissions = null; $('bloc-compte').classList.remove('cache'); $('bloc-dossier').classList.add('cache'); return; }
   const estPro = await preparerProfil(session.user);
   if (!estPro) {
     $('bloc-compte').classList.remove('cache'); $('bloc-dossier').classList.add('cache');
@@ -366,10 +380,11 @@ async function afficher() {
   $('bloc-compte').classList.add('cache');
   $('bloc-dossier').classList.remove('cache');
   await chargerDossier();
+  demarrerMissions();
   // Retour de Stripe ou SIRET en attente : on relance la vérification de son dossier, puis on rafraîchit.
   if (!pro.documents_valides && ((pro.stripe_account_id && !pro.stripe_ok) || pro.siret_statut === 'en_attente')) {
     const { error } = await sb.functions.invoke('verifier-pros', { body: { pro_id: session.user.id } });
-    if (!error) await chargerDossier();
+    if (!error) { await chargerDossier(); demarrerMissions(); }
   }
 }
 
@@ -440,6 +455,80 @@ async function chargerDossier() {
     <div class="pastille ${e}">${e === 'ok' ? '✓' : i + 1}</div>
     <div><strong>${t}</strong><br><span class="petit">${e === 'ok' ? 'Terminé' : e === 'attente' ? 'En vérification' : 'À faire'}</span></div></div>`).join('');
 }
+
+// ───────── Mes missions ─────────
+// Mêmes règles que l'application : la base ne montre que les missions de la zone de la pro,
+// et seule la première qui accepte l'obtient.
+let tauxPro = 0.20, minuteurMissions = null, acceptationEnCours = false;
+const euros = (n) => Number(n || 0).toLocaleString('fr-FR', { minimumFractionDigits: Number.isInteger(Number(n)) ? 0 : 2, maximumFractionDigits: 2 }) + ' €';
+const gainPro = (m) => Math.round(Number(m.montant || 0) * (1 - (m.taux_commission == null ? tauxPro : Number(m.taux_commission))) * 100) / 100;
+function quand(d) {
+  const j = new Date(d), auj = new Date(), dem = new Date(); dem.setDate(auj.getDate() + 1);
+  const jour = j.toDateString() === auj.toDateString() ? "Aujourd'hui" : j.toDateString() === dem.toDateString() ? 'Demain'
+    : j.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+  return `${jour} à ${j.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }).replace(':', ' h ')}`;
+}
+const FORMULES = { lit_refait: 'ménage + lit refait', linge_lave: 'tout compris, linge lavé', premier_menage: 'premier ménage' };
+const titreMission = (m) => [m.type_service, m.taille_logement, FORMULES[m.formule_airbnb]].filter(Boolean).map(echapper).join(' · ');
+const ERREURS_MISSION = [
+  ['pro_suspendue', 'Votre compte est suspendu pour le moment : vous ne pouvez pas accepter de mission.'],
+  ['propre_reservation', 'Vous ne pouvez pas accepter votre propre réservation.'],
+  ['rc_pro_manquante', 'Ajoutez votre attestation RC Pro pour accepter des missions.'],
+  ['lavage_non_propose', "Cette mission comprend le lavage du linge. Activez « Je propose le lavage du linge » dans l'application pour l'accepter."],
+];
+
+async function chargerMissions() {
+  if (!session || !pro?.documents_valides) { $('carte-missions').classList.add('cache'); return; }
+  if (acceptationEnCours) return;
+  $('carte-missions').classList.remove('cache');
+  const champs = 'id, type_service, duree, adresse, montant, date_heure, taille_logement, formule_airbnb, note_client';
+  const [d, a] = await Promise.all([
+    sb.from('reservations').select(champs).eq('statut', 'en_recherche').is('pro_id', null).order('date_heure', { ascending: true }),
+    sb.from('reservations').select(champs + ', statut, adresse_complete, taux_commission').eq('pro_id', session.user.id).in('statut', ['acceptee', 'confirmee']).order('date_heure', { ascending: true }),
+  ]);
+  if (d.error || a.error) return message($('msg-missions'), 'Impossible de charger les missions. Vérifiez votre connexion : nouvel essai dans quelques secondes.');
+  if ($('msg-missions').classList.contains('erreur')) effacer($('msg-missions'));
+  const passee = (m) => new Date(m.date_heure) < new Date();
+  const dispo = d.data.filter(m => !passee(m));
+  $('missions-dispo').innerHTML = dispo.length ? dispo.map(m => `<div class="mission dispo">
+      <div class="resa-tete"><strong>${titreMission(m)}</strong><b class="gain">${euros(gainPro(m))}</b></div>
+      <p><strong>${quand(m.date_heure)}</strong>${m.duree ? ` · ${echapper(m.duree)} h` : ''}<br>${echapper(m.adresse)}</p>
+      ${m.note_client ? `<p class="petit">Demande : ${echapper(m.note_client)}</p>` : ''}
+      <button class="btn" type="button" data-mission="${echapper(m.id)}">Accepter la mission</button>
+      <p class="petit">Montant que vous recevez, commission déjà retirée.</p>
+    </div>`).join('') : '<p class="petit">Aucune mission pour le moment. Cette page se met à jour toute seule.</p>';
+  $('missions-dispo').querySelectorAll('button[data-mission]').forEach(b => b.onclick = () => accepterMission(dispo.find(m => m.id === b.dataset.mission), b));
+  $('titre-miennes').classList.toggle('cache', !a.data.length);
+  $('missions-miennes').innerHTML = a.data.map(m => `<div class="mission">
+      <div class="resa-tete"><strong>${titreMission(m)}</strong><span class="badge ${m.statut === 'confirmee' ? 'vert' : ''}">${m.statut === 'confirmee' ? 'Confirmée' : 'En attente du client'}</span></div>
+      <p><strong>${quand(m.date_heure)}</strong>${m.duree ? ` · ${echapper(m.duree)} h` : ''} · ${euros(gainPro(m))}<br>${echapper(m.adresse_complete || m.adresse)}</p>
+      ${m.note_client ? `<p class="petit">Demande : ${echapper(m.note_client)}</p>` : ''}
+      <p class="petit">${m.statut === 'confirmee' ? "Le jour du ménage, ouvrez l'application pour signaler votre départ et prendre les photos avant et après." : 'Le client doit encore confirmer et payer. Attendez « Confirmée » avant de vous déplacer.'}</p>
+    </div>`).join('');
+}
+
+async function accepterMission(m, bouton) {
+  if (!m || !confirm(`Accepter cette mission ?\n\n${quand(m.date_heure)}, ${m.adresse}\nVous recevez ${euros(gainPro(m))}.`)) return;
+  acceptationEnCours = true; bouton.disabled = true; bouton.textContent = 'Un instant…'; effacer($('msg-missions'));
+  const { data, error } = await sb.from('reservations')
+    .update({ pro_id: session.user.id, pro_nom: `${pro.first_name || ''} ${pro.last_name || ''}`.trim(), statut: 'acceptee' })
+    .eq('id', m.id).is('pro_id', null).select('id');
+  acceptationEnCours = false;
+  await chargerMissions();
+  if (error) return message($('msg-missions'), (ERREURS_MISSION.find(([c]) => error.message?.includes(c)) || [0, "Impossible d'accepter cette mission. Réessayez."])[1]);
+  if (!data?.length) return message($('msg-missions'), 'Trop tard : cette mission a déjà été acceptée.');
+  message($('msg-missions'), 'Mission acceptée ! Le client doit maintenant confirmer. Vous la retrouvez dans « Mes missions acceptées ».', 'ok');
+}
+
+async function demarrerMissions() {
+  clearInterval(minuteurMissions);
+  if (!session || !pro?.documents_valides) return chargerMissions();
+  const { data: taux, error } = await sb.rpc('mon_taux_commission');
+  tauxPro = !error && taux != null ? Number(taux) : 0.20;
+  await chargerMissions();
+  minuteurMissions = setInterval(() => { if (!document.hidden) chargerMissions(); }, 20000);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && minuteurMissions) chargerMissions(); });
 
 async function envoyerDoc(id, fichier) {
   effacer($('msg-docs'));

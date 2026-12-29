@@ -7,6 +7,9 @@
 <meta name="claude:search" content="Page d'accueil du site CleanConnect, application de réservation de femme de ménage avec suivi GPS en direct. Fond ivoire, accents violets, téléphones montrant l'application, tarifs, conciergeries et FAQ. Application disponible sur l'App Store.">
 <meta name="description" content="Réservez une femme de ménage vérifiée et assurée en quelques secondes, partout en France. Ménage à domicile, Airbnb, fin de bail, bureaux. Suivi GPS en direct, photos avant/après, paiement sécurisé. Disponible maintenant sur l'App Store.">
 <link rel="canonical" href="https://mycleanconnect.fr/">
+<link rel="alternate" hreflang="fr" href="https://mycleanconnect.fr/">
+<link rel="alternate" hreflang="en" href="https://mycleanconnect.fr/en.html">
+<link rel="alternate" hreflang="x-default" href="https://mycleanconnect.fr/">
 <meta name="robots" content="index, follow">
 <meta name="theme-color" content="#15101F">
 <meta property="og:type" content="website">
@@ -105,7 +108,7 @@ header{position:sticky;top:0;z-index:50;background:rgba(244,241,234,.86);backdro
 .nav-droite{display:flex;align-items:center;gap:18px}
 .nav-login{color:var(--ink);font-weight:600;font-size:14px;text-decoration:none;white-space:nowrap}
 .nav-login:hover{color:var(--violet)}
-.nav .btn{white-space:nowrap}
+.nav .btn{white-space:nowrap;gap:0}
 @media(max-width:560px){.brand-nom{display:none}.nav-droite{gap:14px}.nav .btn{padding:10px 16px;font-size:14px}}
 @media(max-width:1120px){.links{display:none}}
 
@@ -265,6 +268,18 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;
 .reveal{opacity:0;transform:translateY(24px);transition:opacity .7s,transform .7s}
 .reveal.in{opacity:1;transform:none}
 footer a{white-space:nowrap}
+
+/* choix de la langue */
+.langue{display:inline-flex;border:1.5px solid var(--line);border-radius:999px;background:#fff;padding:3px}
+.langue a,.langue span{display:grid;place-items:center;font-weight:600;font-size:14px;color:var(--grey);min-width:42px;height:38px;border-radius:999px}
+.langue [aria-current]{background:var(--ink);color:#fff}
+.langue a:focus-visible{outline:2px solid var(--violet);outline-offset:2px}
+.links{gap:15px;font-size:14px}
+@media(min-width:1440px){.nav{max-width:1400px}.links{gap:20px}}
+@media(max-width:1199px){.links{display:none}}
+@media(min-width:1200px) and (max-width:1439px){.nav .brand-nom{display:none}}
+@media(max-width:560px){.nav{padding:0 14px}.nav-droite{gap:10px}.court{display:none}.nav .btn{padding:10px 13px;font-size:13px}.nav-login{font-size:13px}.langue a,.langue span{min-width:32px;height:36px;font-size:13px}.nav .brand img{width:38px;height:32px}}
+@media(max-width:379px){.nav .brand{display:none}}
 </style>
 </head>
 <body>
@@ -295,8 +310,8 @@ footer a{white-space:nowrap}
       <a href="#pros">Devenir pro</a>
       <a href="#faq">FAQ</a>
     </nav>
-    <div class="nav-droite"><a class="nav-login" href="/connexion.html">Se connecter</a>
-    <a class="btn btn-violet" href="https://apps.apple.com/fr/app/id6761825311" rel="noopener">Télécharger l'app</a></div>
+    <div class="nav-droite"><div class="langue" role="group" aria-label="Langue"><span aria-current="true">FR</span><a href="/en.html" lang="en" hreflang="en" aria-label="English">EN</a></div><a class="nav-login" href="/connexion.html">Se connecter</a>
+    <a class="btn btn-violet" href="https://apps.apple.com/fr/app/id6761825311" rel="noopener">Télécharger<span class="court">&nbsp;l'app</span></a></div>
   </div>
 </header>
 
@@ -324,7 +339,7 @@ footer a{white-space:nowrap}
       </details>
     </div>
     <div class="phones" aria-hidden="true">
-      <div class="phone ph2"><img src="img/reserver.jpg?v=2" alt="" width="900" height="1957"></div>
+      <div class="phone ph2"><img src="img/reserver.jpg?v=3" alt="" width="900" height="1957"></div>
       <div class="phone ph1"><img src="img/suivi-gps.jpg?v=2" alt="" width="900" height="1957"></div>
       <div class="float f1"><span class="ic">●</span><span>Sophie M. · En route<small>Arrivée dans 8 min</small></span></div>
       <div class="float f2"><span class="ic">✓</span><span>Ménage terminé<small>12 photos avant/après</small></span></div>
@@ -381,7 +396,7 @@ footer a{white-space:nowrap}
   </div>
   <div class="gallery">
     <figure><div class="phone"><img src="img/accueil.jpg?v=2" alt="Accueil de l'application CleanConnect" loading="lazy" width="900" height="1957"></div><figcaption>Accueil</figcaption></figure>
-    <figure><div class="phone"><img src="img/reserver.jpg?v=2" alt="Réserver un ménage dans l'application" loading="lazy" width="900" height="1957"></div><figcaption>Réservation</figcaption></figure>
+    <figure><div class="phone"><img src="img/reserver.jpg?v=3" alt="Réserver un ménage dans l'application" loading="lazy" width="900" height="1957"></div><figcaption>Réservation</figcaption></figure>
     <figure><div class="phone"><img src="img/pro-trouvee.jpg" alt="Une professionnelle accepte la demande" loading="lazy" width="900" height="1957"></div><figcaption>Pro trouvée</figcaption></figure>
     <figure><div class="phone"><img src="img/suivi-gps.jpg?v=2" alt="Suivi GPS de la professionnelle en direct" loading="lazy" width="900" height="1957"></div><figcaption>Suivi en direct</figcaption></figure>
     <figure><div class="phone"><img src="img/mission-pro.jpg" alt="Fiche mission avec checklist côté professionnelle" loading="lazy" width="900" height="1957"></div><figcaption>Checklist</figcaption></figure>

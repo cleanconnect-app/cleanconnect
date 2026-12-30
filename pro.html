@@ -288,6 +288,21 @@ brancherRayons($('rayons-creation'), () => rayonCreation, (r) => rayonCreation =
 brancherCommune($('commune2'), $('suggestions2'), (c, efface) => { communeZone = efface ? null : c; });
 const majRayonsZone = brancherRayons($('rayons-zone'), () => rayonZone, (r) => rayonZone = r);
 
+// Ville tapée sans toucher la liste : on la retrouve toute seule si une seule commune correspond.
+async function trouverCommune(texte) {
+  const cp = (texte.match(/\b\d{5}\b/) || [])[0], nom = texte.replace(/[()\d]/g, ' ').trim();
+  if (!cp && nom.length < 2) return null;
+  const champs = 'fields=nom,code,codesPostaux,centre&limit=20';
+  const url = cp ? `https://geo.api.gouv.fr/communes?codePostal=${cp}&${champs}` : `https://geo.api.gouv.fr/communes?nom=${encodeURIComponent(nom)}&${champs}`;
+  try {
+    let res = await (await fetch(url)).json();
+    if (nom) res = res.filter(c => slugify(c.nom) === slugify(nom));
+    if (res.length !== 1) return null;
+    const c = res[0];
+    return { nom: c.nom, code: c.code, cp: (c.codesPostaux || [])[0] || '', lat: c.centre?.coordinates?.[1] ?? null, lng: c.centre?.coordinates?.[0] ?? null };
+  } catch (_) { return null; }
+}
+
 // ───────── Compte ─────────
 // Mot de passe à la création : 8 caractères min., au moins une lettre, un chiffre et un caractère spécial,
 // tapé deux fois. (À la connexion, aucune règle : les comptes existants gardent leur mot de passe.)
@@ -318,10 +333,24 @@ $('form-compte').onsubmit = async (e) => {
   const email = $('email').value.trim(), password = $('mdp').value;
   if (modeCreation) {
     const prenom = $('prenom').value.trim(), nom = $('nom').value.trim(), tel = $('tel').value.trim();
-    if (!prenom || !nom || !tel) return message($('msg-compte'), 'Remplissez votre prénom, votre nom et votre téléphone.');
-    if (!communeCreation) return message($('msg-compte'), 'Choisissez votre ville dans la liste.');
+    // Message en bas du formulaire ET retour sur le champ à corriger
+    const aCorriger = (id, texte) => { message($('msg-compte'), texte); $(id).focus(); $(id).scrollIntoView({ block: 'center' }); $(id).style.borderColor = 'var(--rouge)'; $(id).addEventListener('input', () => { $(id).style.borderColor = ''; }, { once: true }); };
+    if (!prenom || !nom || !tel) return aCorriger(!prenom ? 'prenom' : !nom ? 'nom' : 'tel', 'Remplissez votre prénom, votre nom et votre téléphone.');
+    if (!communeCreation) {
+      $('btn-compte').disabled = true;
+      communeCreation = await trouverCommune($('commune').value.trim());
+      $('btn-compte').disabled = false;
+      if (!communeCreation) {
+        aCorriger('commune', 'Tapez votre ville, puis touchez-la dans la liste qui s\'affiche.');
+        $('commune').dispatchEvent(new Event('input'));
+        $('commune').placeholder = 'Tapez puis touchez votre ville';
+        return;
+      }
+      $('commune').value = `${communeCreation.nom}${communeCreation.cp ? ' (' + communeCreation.cp + ')' : ''}`;
+      $('suggestions').classList.add('cache');
+    }
     const erreurMdp = verifierMdp(password, $('mdp2').value);
-    if (erreurMdp) return message($('msg-compte'), erreurMdp);
+    if (erreurMdp) return aCorriger(erreurMdp.startsWith('Les deux') ? 'mdp2' : 'mdp', erreurMdp);
     if (!$('cgu').checked) return message($('msg-compte'), 'Cochez la case pour accepter les conditions générales.');
     $('btn-compte').disabled = true;
     const maintenant = new Date().toISOString();

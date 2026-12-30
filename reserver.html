@@ -146,7 +146,7 @@
       </div>
 
       <div class="ligne2">
-        <div><label for="date">Date</label><input id="date" type="date" required></div>
+        <div><label for="date">Date</label><input id="date" type="date" required><p class="petit" style="margin:4px 0 0">Jusqu'à 5 jours à l'avance.</p></div>
         <div><label for="heure">Heure d'arrivée</label><input id="heure" type="time" step="900" required></div>
       </div>
       <p class="petit">Au plus tôt 2 heures après maintenant.</p>
@@ -218,7 +218,8 @@ const SUPABASE_KEY = 'sb_publishable_83NVj2lPgTMsKlAySPkbKw_tlU78b3-';
 // Clés PUBLIQUES Stripe (Stripe > Développeurs > Clés API). Ne jamais mettre de clé secrète ici.
 const STRIPE_PK_LIVE = 'pk_live_51TJutYEJ2zsKhKOQUwCwtmiKERCGQOsYrMKJNPFuo6VlJpp6xeFFRUC2UkHsImiV9CXzYJM6YDJ3y9bn6krVxhYH00ZKGVNfAH';
 const STRIPE_PK_TEST = 'pk_test_51TJutYEJ2zsKhKOQDJ4GjR0sn7GmAf9ajxR4x702L8Oy8jrp6KaufaQ7MbzB8QQsLUU57sTlEnm4Lo3QPMbLR5Bf00Du4AYrAr';
-const VERSION = 'web-1.0';
+const VERSION = 'web-2.0';
+const JOURS_MAX = 5;
 
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const $ = (id) => document.getElementById(id);
@@ -406,6 +407,8 @@ function majFormulaire() {
 function creneauMinimum() {
   const d = new Date(Date.now() + 2 * 3600 * 1000);
   $('date').min = d.toLocaleDateString('fr-CA', { timeZone: 'Europe/Paris' });
+  // La banque garde le paiement autorisé 7 jours au plus : on réserve donc 5 jours à l'avance au maximum.
+  $('date').max = new Date(Date.now() + JOURS_MAX * 86400 * 1000).toLocaleDateString('fr-CA', { timeZone: 'Europe/Paris' });
   if (!$('date').value) $('date').value = $('date').min;
 }
 
@@ -413,6 +416,8 @@ $('form-resa').onsubmit = async (e) => {
   e.preventDefault();
   effacer($('msg-resa'));
   if (!commune) return message($('msg-resa'), 'Choisissez votre ville dans la liste.');
+  creneauMinimum();
+  if ($('date').value > $('date').max) return message($('msg-resa'), `Sur le site, vous pouvez réserver jusqu'à ${JOURS_MAX} jours à l'avance.`);
   const service = $('service').value;
   const forfait = forfaitChoisi();
   const user = session.user;
@@ -475,6 +480,13 @@ async function chargerSuivi() {
     .limit(20);
   if (error) return;
   if (!data.length) { $('liste').innerHTML = '<p class="petit">Aucune réservation pour le moment.</p>'; return; }
+  // Retour de la banque ou d'un autre moyen de paiement : on vérifie les réservations à payer.
+  if (new URLSearchParams(location.search).has('payment_intent')) {
+    history.replaceState(null, '', location.pathname);
+    let change = false;
+    for (const x of data.filter(x => x.statut === 'acceptee')) { try { change = await verifierPaiement(x.id) || change; } catch (_) {} }
+    if (change) return chargerSuivi();
+  }
 
   const notees = new Set();
   const { data: notes } = await sb.from('ratings').select('reservation_id').eq('client_id', session.user.id);
@@ -496,7 +508,7 @@ async function chargerSuivi() {
       <div class="etoiles" data-resa="${r.id}" data-pro="${r.pro_id}">${[1,2,3,4,5].map(n => `<button onclick="noter(this, ${n})">★</button>`).join('')}</div>`;
     return `<div class="resa">
       <div class="resa-tete">
-        <div><strong>${r.type_service}</strong><br><span class="petit">${date} · ${r.adresse}${r.pro_nom ? ' · ' + r.pro_nom : ''}</span></div>
+        <div><strong>${echapper(r.type_service)}</strong><br><span class="petit">${date} · ${echapper(r.adresse)}${r.pro_nom ? ' · ' + echapper(r.pro_nom) : ''}</span></div>
         <span class="badge ${e.cls}">${e.txt}</span>
       </div>
       ${statut !== 'annulee' ? `<div class="etapes">${[0,1,2,3,4].map(i => `<div class="${i < e.n ? 'fait' : ''}"></div>`).join('')}</div>` : ''}
@@ -515,14 +527,24 @@ async function afficherPhotos(id) {
   const imgs = [];
   for (const p of data || []) {
     const { data: s } = await sb.storage.from('mission-photos').createSignedUrl(p.path, 3600);
-    if (s?.signedUrl) imgs.push(`<a href="${s.signedUrl}" target="_blank"><img src="${s.signedUrl}" alt="Photo ${p.type || ''}"></a>`);
+    if (s?.signedUrl) imgs.push(`<a href="${s.signedUrl}" target="_blank"><img src="${s.signedUrl}" alt="Photo ${echapper(p.type || '')}"></a>`);
   }
   zone.innerHTML = imgs.join('');
   zone.dataset.ok = '1';
 }
 
 // ───────── Paiement (même fonction que l'app) ─────────
+// Le serveur demande à Stripe si le paiement est bien autorisé, puis confirme lui-même la réservation.
+async function verifierPaiement(id) {
+  const { data, error } = await sb.functions.invoke('confirmer-paiement', { body: { reservation_id: id } });
+  if (error) throw error;
+  return data?.confirmee === true;
+}
+
 async function ouvrirPaiement(id, total) {
+  // Déjà payé (retour de la banque, page fermée trop tôt) ? On confirme, sans deuxième paiement.
+  try { if (await verifierPaiement(id)) return chargerSuivi(); }
+  catch (_) { return alert('Vérification du paiement impossible pour le moment. Réessayez dans un instant.'); }
   resaAPayer = id;
   effacer($('msg-paiement'));
   $('paiement-detail').textContent = `Montant : ${euros(total)}. Votre carte est autorisée maintenant, et débitée seulement quand vous validez le ménage.`;
@@ -551,10 +573,16 @@ $('btn-payer').onclick = async () => {
     elements, redirect: 'if_required', confirmParams: { return_url: location.href },
   });
   if (error) { $('btn-payer').disabled = false; return message($('msg-paiement'), error.message); }
+  try {
   if (paymentIntent && ['requires_capture', 'succeeded', 'processing'].includes(paymentIntent.status)) {
-    await sb.from('reservations').update({ statut: 'confirmee' }).eq('id', resaAPayer);
+    if (!await verifierPaiement(resaAPayer)) {
+      return message($('msg-paiement'), 'Votre paiement est en cours de vérification. Ne payez pas une deuxième fois : rechargez la page dans une minute.');
+    }
     message($('msg-paiement'), 'Paiement autorisé, votre ménage est confirmé.', 'ok');
     setTimeout(() => { $('paiement').style.display = 'none'; chargerSuivi(); }, 1500);
+  }
+  } catch (_) {
+    message($('msg-paiement'), 'Votre paiement est en cours de vérification. Ne payez pas une deuxième fois : rechargez la page dans une minute.');
   }
 };
 $('btn-annuler-paiement').onclick = () => { $('paiement').style.display = 'none'; };

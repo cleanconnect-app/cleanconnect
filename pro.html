@@ -201,8 +201,21 @@
       <div id="msg-stripe" class="msg"></div>
     </div>
 
+    <div class="carte" id="carte-mandat">
+      <h2>5. Votre mandat de facturation</h2>
+      <p class="petit" id="mandat-etat">CleanConnect fait vos factures à votre place, à votre nom. Sans ce mandat, vos clients ne reçoivent pas de facture.</p>
+      <div id="mandat-form">
+        <ol class="petit" data-nosnippet style="padding-left:20px;margin:12px 0"><li>J'autorise CleanConnect (Helia BENAMEUR EI, SIRET 928 797 000 00017) à établir et émettre, en mon nom et pour mon compte, les factures des prestations que je réalise pour les clients via l'application.</li><li>Chaque facture porte la mention « Facture établie par CleanConnect au nom et pour le compte de » ma dénomination, ainsi que mon numéro SIRET et mon adresse.</li><li>Je reste seule responsable de mes prestations et de mes obligations fiscales et sociales (déclaration de mon chiffre d'affaires, TVA le cas échéant).</li><li>Je m'engage à signaler toute erreur sur une facture dans les 30 jours suivant son émission. Passé ce délai, la facture est réputée acceptée.</li><li>Ce mandat est valable pour une durée indéterminée. Je peux y mettre fin à tout moment en écrivant à contact@mycleanconnect.fr ; il cesse alors pour les missions suivantes.</li></ol>
+        <label for="mandat-adresse">Votre adresse de facturation</label>
+        <input id="mandat-adresse" maxlength="200" autocomplete="street-address" placeholder="N°, rue, code postal, ville">
+        <label class="case"><input type="checkbox" id="mandat-ok"> <span>J'ai lu et j'accepte le mandat de facturation ci-dessus.</span></label>
+        <button class="btn" id="btn-mandat" type="button">Accepter le mandat</button>
+      </div>
+      <div id="msg-mandat" class="msg" role="status"></div>
+    </div>
+
     <div class="carte">
-      <h2>5. Recevoir vos missions</h2>
+      <h2>6. Recevoir vos missions</h2>
       <p class="petit">Une fois votre dossier validé, les missions près de chez vous s'affichent en haut de cette page et dans l'application CleanConnect. L'application reste nécessaire le jour du ménage, pour le suivi de votre arrivée et les photos avant et après.</p>
     </div>
   </section>
@@ -421,7 +434,7 @@ async function afficher() {
 async function chargerDossier() {
   const u = session.user;
   const { data } = await sb.from('pros')
-    .select('first_name, last_name, city, documents_valides, stripe_account_id, rc_pro_valide, rc_pro_envoye_at, rc_pro_motif_refus, rc_pro_expire_le, siret, siret_statut, siret_motif, stripe_ok, stripe_motif')
+    .select('first_name, last_name, city, documents_valides, stripe_account_id, rc_pro_valide, rc_pro_envoye_at, rc_pro_motif_refus, rc_pro_expire_le, siret, siret_statut, siret_motif, stripe_ok, stripe_motif, adresse_facturation, mandat_facturation_at')
     .eq('id', u.id).maybeSingle();
   pro = data || {};
   const { data: z } = await sb.rpc('ma_zone_pro');
@@ -471,6 +484,11 @@ async function chargerDossier() {
     $('btn-stripe').textContent = 'Compléter mon compte de paiement';
   }
 
+  // Mandat de facturation (même texte et même fonction que dans l'application)
+  if (pro.adresse_facturation && !$('mandat-adresse').value) $('mandat-adresse').value = pro.adresse_facturation;
+  if (pro.mandat_facturation_at) $('mandat-etat').textContent = `✓ Mandat accepté le ${new Date(pro.mandat_facturation_at).toLocaleDateString('fr-FR')}.`;
+  $('mandat-form').classList.toggle('cache', !!pro.mandat_facturation_at);
+
   // Étapes
   const docsOk = DOCS.filter(d => d.obligatoire).every(d => envoyes.includes(d.id));
   const etapes = [
@@ -479,11 +497,26 @@ async function chargerDossier() {
     ['SIRET et documents', pro.documents_valides ? 'ok' : (docsOk || pro.siret) ? 'attente' : ''],
     ['Assurance RC Pro', pro.rc_pro_valide ? 'ok' : pro.rc_pro_envoye_at && !pro.rc_pro_motif_refus ? 'attente' : ''],
     ['Compte de paiement', pro.stripe_ok ? 'ok' : pro.stripe_account_id ? 'attente' : ''],
+    ['Mandat de facturation', pro.mandat_facturation_at ? 'ok' : ''],
   ];
   $('etapes').innerHTML = etapes.map(([t, e], i) => `<div class="etape">
     <div class="pastille ${e}">${e === 'ok' ? '✓' : i + 1}</div>
     <div><strong>${t}</strong><br><span class="petit">${e === 'ok' ? 'Terminé' : e === 'attente' ? 'En vérification' : 'À faire'}</span></div></div>`).join('');
 }
+
+// ───────── Mandat de facturation ─────────
+$('btn-mandat').onclick = async () => {
+  const msg = $('msg-mandat'), adresse = $('mandat-adresse').value.trim();
+  if (!/^\d{14}$/.test(pro?.siret || '')) return message(msg, "Enregistrez d'abord votre SIRET plus haut sur cette page.");
+  if (adresse.length < 8) return message(msg, 'Indiquez votre adresse de facturation complète.');
+  if (!$('mandat-ok').checked) return message(msg, 'Cochez la case pour accepter le mandat.');
+  $('btn-mandat').disabled = true;
+  const { error } = await sb.rpc('cc_accepter_mandat', { p_siret: pro.siret, p_adresse: adresse, p_version: 'v1' });
+  $('btn-mandat').disabled = false;
+  if (error) return message(msg, "Le mandat n'a pas pu être enregistré. Vérifiez votre connexion et réessayez.");
+  await chargerDossier();
+  message(msg, 'Merci, votre mandat est enregistré.', 'ok');
+};
 
 // ───────── Mes missions ─────────
 // Mêmes règles que l'application : la base ne montre que les missions de la zone de la pro,
